@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate"/>
+<meta name="robots" content="noindex,nofollow"/>
+<title>Özet Rapor</title>
+<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="ayar.js"></script>
+<script src="ortak.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:#0A0A0A;color:#F0ECD8;font-family:'Raleway',sans-serif;min-height:100vh;padding:16px}
+h1{font-size:1.5rem;font-weight:800;color:#FFE000;margin-bottom:14px}
+.card{background:#161616;border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lbl{font-size:.6rem;color:#C9A000;font-weight:700;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+input[type=date]{padding:5px 8px;background:#0F0F0F;border:1px solid rgba(255,255,255,.1);color:#F0ECD8;font-family:Raleway,sans-serif;font-size:.76rem;border-radius:5px;outline:none}
+button{padding:5px 12px;border:none;border-radius:5px;font-family:Raleway,sans-serif;font-weight:800;font-size:.72rem;cursor:pointer}
+.btn-y{background:#FFE000;color:#000}
+.btn-g{background:none;border:1px solid rgba(255,255,255,.12);color:#8A8474}
+.file-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.file-btn{padding:6px 14px;background:#FFE000;border-radius:5px;color:#000;font-weight:800;font-size:.74rem;cursor:pointer;white-space:nowrap;display:inline-block}
+.file-name{font-size:.7rem;color:#8A8474}
+.sw-link{font-size:.7rem;color:#FFE000;margin-left:auto;text-decoration:underline}
+.debug{font-size:.64rem;color:#8A8474;padding:5px 10px;background:#111;border-radius:5px;margin-bottom:10px}
+.sec-title{font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:#C9A000;font-weight:700;margin-bottom:8px;margin-top:16px}
+.loading{padding:20px;color:#8A8474;font-size:.8rem}
+.arrow{font-size:.6rem;margin-left:4px;color:#8A8474}
+
+/* Per-person cards */
+.pers-cards-wrap{overflow-x:auto}
+.pers-card{border-radius:8px;border:1px solid rgba(255,255,255,.07);margin-bottom:8px;overflow:hidden}
+.pers-card table{width:100%;border-collapse:collapse;min-width:1100px}
+.pers-card .ph th{padding:4px 8px;font-size:.5rem;letter-spacing:.05em;text-transform:uppercase;font-weight:700;text-align:right;white-space:nowrap;color:#7A7060;background:#0d0d0d;border-bottom:1px solid rgba(255,255,255,.06)}
+.pers-card .ph th:first-child{text-align:left}
+.pers-card .pm td{padding:7px 8px;font-size:.74rem;font-weight:700;text-align:right;white-space:nowrap;background:#1b1b0f;border-bottom:1px solid rgba(255,200,0,.12)}
+.pers-card .pm td:first-child{text-align:left;color:#FFE000}
+.pers-card .pr td{padding:4px 8px;font-size:.67rem;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.03);color:#C0BAA8;background:#111}
+.pers-card .pr:last-child td{border-bottom:none}
+.pers-card .pr td:first-child{text-align:left;color:#6A6460;padding-left:18px}
+
+/* Randevu özet tabloları */
+.rdv-section{margin-bottom:24px}
+.rdv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.rdv-grid{grid-template-columns:1fr}}
+.rdv-tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid rgba(255,255,255,.08)}
+.rdv-tbl-wrap table{width:100%;border-collapse:collapse;min-width:280px}
+.rdv-tbl-wrap thead th{padding:6px 10px;font-size:.55rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700;text-align:right;border-bottom:2px solid rgba(255,224,0,.3);color:#C9A000;white-space:nowrap}
+.rdv-tbl-wrap thead th:first-child{text-align:left}
+.rdv-tbl-wrap tbody td{padding:5px 10px;font-size:.72rem;text-align:right;border-bottom:1px solid rgba(255,255,255,.04);color:#F0ECD8;white-space:nowrap}
+.rdv-tbl-wrap tbody td:first-child{text-align:left;font-weight:700;color:#FFE000}
+.rdv-tbl-wrap tfoot td{padding:5px 10px;font-size:.72rem;font-weight:800;text-align:right;border-top:2px solid rgba(255,224,0,.3);background:rgba(255,224,0,.04);color:#F0ECD8}
+.rdv-tbl-wrap tfoot td:first-child{text-align:left;color:#F5C800}
+.rdv-badge{display:inline-block;background:#FFE000;color:#000;font-size:.6rem;font-weight:800;padding:1px 7px;border-radius:20px;margin-left:6px;vertical-align:middle}
+.rdv-empty{padding:14px;color:#8A8474;font-size:.75rem;text-align:center}
+.rdv-date-lbl{font-size:.64rem;color:#8A8474;margin-left:8px;font-weight:400}
+
+/* Randevu detay listesi */
+.rdvlist-section{margin-bottom:24px}
+.rdvlist-sube-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.rdvlist-tab{padding:4px 12px;border-radius:20px;font-size:.65rem;font-weight:700;letter-spacing:.04em;cursor:pointer;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);color:#8A8474;transition:all .15s}
+.rdvlist-tab.active{background:#FFE000;color:#000;border-color:#FFE000}
+.rdvlist-panel{display:none}
+.rdvlist-panel.active{display:block}
+.rdvlist-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.04)}
+.rdvlist-item:last-child{border-bottom:none}
+.rdvlist-num{width:20px;text-align:right;font-size:.6rem;color:#8A8474;flex-shrink:0}
+.rdvlist-info{flex:1;min-width:0}
+.rdvlist-name{font-size:.75rem;font-weight:700;color:#FFE000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdvlist-phone{font-size:.68rem;color:#4ADE80;margin-top:1px}
+.rdvlist-time{font-size:.65rem;color:#F5C800;font-weight:700;flex-shrink:0;background:rgba(245,200,0,.1);padding:2px 7px;border-radius:10px}
+.rdvlist-notime{font-size:.6rem;color:#8A8474;flex-shrink:0}
+.rdvlist-empty{padding:10px;color:#8A8474;font-size:.72rem;text-align:center}
+</style>
+</head>
+<body>
+<h1>📈 Özet Rapor</h1>
+
+<div class="card">
+  <div class="file-row">
+    <span class="lbl">📂 CRM Excel</span>
+    <input type="file" id="crmFile" accept=".xlsx,.xls" style="display:none" onchange="loadCRM(this)"/>
+    <label for="crmFile" class="file-btn yukle" hidden>Dosya Seç</label>
+    <span id="crmFN" class="file-name">Dosya seçilmedi</span>
+    <a class="sw-link yukle" hidden href="https://panel.smartwork.net.tr/crm/ongorusmelistesi" target="_blank" rel="noopener">SmartWork’te aç ↗</a>
+  </div>
+  <div class="file-row">
+    <span class="lbl">📂 Ciro Excel</span>
+    <input type="file" id="ciroFile" accept=".xlsx,.xls" style="display:none" onchange="loadCiro(this)"/>
+    <label for="ciroFile" class="file-btn yukle" hidden>Dosya Seç</label>
+    <span id="ciroFN" class="file-name">Dosya seçilmedi</span>
+    <a class="sw-link yukle" hidden href="https://panel.smartwork.net.tr/raporlar/toplamlar" target="_blank" rel="noopener">SmartWork’te aç ↗</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row">
+    <span class="lbl">📅 Tarih Aralığı</span>
+    <input type="date" id="sd" onchange="build()"/>
+    <span style="color:#8A8474">—</span>
+    <input type="date" id="ed" onchange="build()"/>
+    <button class="btn-y" onclick="build()">Filtrele</button>
+    <button class="btn-g" onclick="clearD()">Tümü</button>
+  </div>
+</div>
+
+<div id="dbg" class="debug" style="display:none"></div>
+<div id="rdvReport"></div>
+<div id="report"></div>
+
+<script>
+// ── Firebase ──────────────────────────────────────────────────────────
+// Firebase bağlantısı ve oturum ortak.js içinde (panel girişi)
+
+let CRM  = null;
+let CIRO = null;
+let _tableIdx = 0;
+const CHUNK = 500;
+
+// ── Yardımcılar ───────────────────────────────────────────────────────
+const fbTimeout = (p, ms=30000) => Promise.race([
+  p,
+  new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),ms))
+]);
+
+const norm = s => (s||"").toString().replace(/\s+/g," ").trim();
+
+const normSube = s => {
+  s = (s||"").toString().trim();
+  return s.includes("=>") ? s.split("=>").pop().trim() : s;
+};
+
+const findCol = (keys, pats) => {
+  for(const k of keys){
+    const n = k.replace(/[\s\u00a0]/g,"").toLowerCase()
+      .replace(/ı/g,"i").replace(/ş/g,"s").replace(/ğ/g,"g")
+      .replace(/ü/g,"u").replace(/ö/g,"o").replace(/ç/g,"c");
+    if(pats.some(p => n===p || n.includes(p))) return k;
+  }
+  return null;
+};
+
+const parseTeklif = v => {
+  if(!v || String(v).trim()==="" || String(v).trim()==="-") return 0;
+  try{ return parseInt(String(v).split(",")[0].replace(/\./g,"").trim())||0; }
+  catch{ return 0; }
+};
+
+const parseCiroVal = v => {
+  if(!v) return 0;
+  if(typeof v==="number") return v;
+  return parseFloat(String(v).replace(/[^\d.]/g,""))||0;
+};
+
+const parseDateCRM = v => {
+  if(!v) return null;
+  const s = String(v).trim();
+  if(/^\d{2}\.\d{2}\.\d{4}/.test(s)){
+    const p = s.split(" ")[0].split(".");
+    return `${p[2]}-${p[1]}-${p[0]}`;
+  }
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0,10);
+  if(!isNaN(v) && Number(v)>10000){
+    const d = new Date(Math.round((Number(v)-25569)*86400*1000));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}-${String(d.getUTCDate()).padStart(2,"0")}`;
+  }
+  return null;
+};
+
+const parseDateCiro = v => {
+  if(v === null || v === undefined || v === "") return null;
+
+  // Date objesi
+  if(v instanceof Date){
+    if(isNaN(v.getTime())) return null;
+    return `${v.getUTCFullYear()}-${String(v.getUTCMonth()+1).padStart(2,"0")}-${String(v.getUTCDate()).padStart(2,"0")}`;
+  }
+
+  const s = String(v).trim();
+  if(!s || s==="-") return null;
+
+  // ISO: "2026-07-07" veya "2026-07-07T..."
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0,10);
+
+  // "07.07.2026" veya "07/07/2026" (gün/ay/yıl — 4 haneli yıl)
+  let m = s.match(/^(\d{1,2})[\/\.](\d{1,2})[\/\.](\d{4})$/);
+  if(m) return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+
+  // "8/22/26" veya "8/22/2026" (M/D/YY veya M/D/YYYY — ABD formatı)
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  if(m){
+    let y = parseInt(m[3]);
+    if(y < 100) y += 2000;
+    return `${y}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`;
+  }
+
+  // "2026.07.07"
+  m = s.match(/^(\d{4})[\/\.](\d{2})[\/\.](\d{2})$/);
+  if(m) return `${m[1]}-${m[2]}-${m[3]}`;
+
+  // Excel serial number
+  const n = Number(v);
+  if(!isNaN(n) && n > 10000){
+    const d = new Date(Math.round((n-25569)*86400*1000));
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}-${String(d.getUTCDate()).padStart(2,"0")}`;
+  }
+
+  // Son çare: Date constructor
+  const d = new Date(s);
+  if(!isNaN(d.getTime())){
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,"0")}-${String(d.getUTCDate()).padStart(2,"0")}`;
+  }
+
+  return null;
+};
+
+const pct = (a,b) => b>0 ? `${Math.round(a/b*100)}%` : "—";
+const tl  = n  => n>0  ? `${Math.round(n).toLocaleString("tr-TR")}₺` : "—";
+// esc() ortak.js içinde
+
+const _pot = note => {
+  const n = (note||"").toString().toUpperCase();
+  const y = ["RANDEVU","GELECEĞİM","GELECEM","KESİNLİKLE","MUTLAKA","ALACAĞIM","KAYDOLMAK",
+    "FİYAT","FIYAT","ÜCRET","TEKLİF","İLGİLENİYOR","BİLGİ VER","DÜŞÜNÜYORUM","MERAK",
+    "HAFTA","YARIN","BUGÜN","TAM OLUR","PLANLAMA"];
+  const d = ["AÇMADI","ULAŞILAMIYOR","MEŞGUL","İLGİLENMİYOR","İSTEMİYOR","ALAKASIZ",
+    "REDDETTİ","KAPAT","RAHATSIZ","TEKRAR ARAMAYACAK","YANLIŞLIKLA"];
+  if(n.length<3) return "d";
+  if(y.some(k=>n.includes(k)) && !d.some(k=>n.includes(k))) return "y";
+  if(d.some(k=>n.includes(k))) return "d";
+  return "o";
+};
+
+const _cat = s => {
+  s = (s||"").toString().toUpperCase().trim();
+  return {
+    olumlu:  s==="OLUMLU",
+    olumsuz: s==="OLUMSUZ"||s==="TEKRAR",
+    sonra:   s==="SONRA ARANACAK",
+    alakasiz:s.includes("ALAKASIZ")||s.includes("İLGİSİZ")||s.includes("ILGISIZ")
+  };
+};
+
+// ── Excel yükleme ─────────────────────────────────────────────────────
+const readXLSX = (file, cb) => {
+  const r = new FileReader();
+  r.onload = e => {
+    const wb = XLSX.read(e.target.result,{type:"array",cellDates:true});
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    cb(XLSX.utils.sheet_to_json(ws,{defval:"",raw:false}));
+  };
+  r.onerror = () => alert("Excel dosyası okunamadı.");
+  r.readAsArrayBuffer(file);
+};
+
+function loadCRM(inp){
+  const f = inp.files[0]; if(!f) return;
+  document.getElementById("crmFN").textContent = "Yükleniyor...";
+  readXLSX(f, rows => {
+    CRM = rows;
+    document.getElementById("crmFN").textContent = `${f.name} ✅ (${rows.length} satır)`;
+    saveToFB("crm", rows, f.name);
+    build();
+  });
+}
+
+function loadCiro(inp){
+  const f = inp.files[0]; if(!f) return;
+  document.getElementById("ciroFN").textContent = "Yükleniyor...";
+  readXLSX(f, rows => {
+    CIRO = rows;
+    document.getElementById("ciroFN").textContent = `${f.name} ✅ (${rows.length} satır)`;
+    saveToFB("ciro", rows, f.name);
+    build();
+  });
+}
+
+// ── Firebase kaydet ───────────────────────────────────────────────────
+function saveToFB(type, rows, fname){
+  const chunks = [];
+  for(let i=0; i<rows.length; i+=CHUNK) chunks.push(rows.slice(i,i+CHUNK));
+  const ts = Date.now();
+  db.doc(`ozet/${type}meta`).set({ts, chunks:chunks.length, fname:fname||"", totalRows:rows.length})
+    .catch(e => console.warn("Meta kayıt hatası:",type,e));
+  chunks.forEach((chunk,i) => {
+    db.doc(`ozet/${type}_${i}`).set({rows:chunk,ts})
+      .catch(e => console.warn("Chunk kayıt hatası:",type,i,e));
+  });
+}
+
+// ── Firebase yükle ────────────────────────────────────────────────────
+async function loadFromFB(){
+  document.getElementById("crmFN").textContent  = "Firebase yükleniyor...";
+  document.getElementById("ciroFN").textContent = "Firebase yükleniyor...";
+
+  // Chunk'ları 5'li paralel gruplar halinde oku
+  const readChunks = async (type, nChunk, el) => {
+    const BATCH = 5;
+    let all = [];
+    for(let i=0; i<nChunk; i+=BATCH){
+      const batch = [];
+      for(let j=i; j<Math.min(i+BATCH, nChunk); j++){
+        batch.push(
+          fbTimeout(db.doc(`ozet/${type}_${j}`).get(), 20000)
+            .catch(() => fbTimeout(db.doc(`ozet/${type}_${j}`).get(), 20000)) // 1 retry
+        );
+      }
+      const docs = await Promise.all(batch);
+      docs.forEach(d => { if(d && d.exists) all = all.concat(d.data().rows||[]); });
+      el.textContent = `Yükleniyor... ${Math.min(i+BATCH, nChunk)}/${nChunk} chunk`;
+    }
+    return all;
+  };
+
+  const loadType = async (type) => {
+    const elId = type==="crm" ? "crmFN" : "ciroFN";
+    const el = document.getElementById(elId);
+    try{
+      const meta = await fbTimeout(db.doc(`ozet/${type}meta`).get(), 15000);
+      if(!meta.exists){ el.textContent="Dosya seçilmedi"; return null; }
+
+      const data   = meta.data()||{};
+      const nChunk = Number(data.chunks)||0;
+      const fname  = data.fname||"";
+
+      if(nChunk===0){ el.textContent="Firebase boş / Dosya seç"; return null; }
+
+      const all = await readChunks(type, nChunk, el);
+
+      if(!all.length){ el.textContent="Firebase boş / Dosya seç"; return null; }
+
+      el.textContent = `${fname||type.toUpperCase()} ✅ (${all.length} satır)`;
+      return all;
+    } catch(e){
+      console.warn(type, e);
+      el.textContent = "Yüklenemedi — Dosya seç";
+      return null;
+    }
+  };
+
+  // CRM ve Ciro paralel yükle
+  const [crmData, ciroData] = await Promise.all([
+    loadType("crm"),
+    loadType("ciro")
+  ]);
+
+  if(crmData)  CRM  = crmData;
+  if(ciroData) CIRO = ciroData;
+
+  build();
+}
+
+// ── Tarih yardımcısı ──────────────────────────────────────────────────
+function getDateStr(offsetDays){
+  const t = new Date();
+  t.setDate(t.getDate()+offsetDays);
+  return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
+}
+
+// ── Randevu detay sekmesi geçişi ──────────────────────────────────────
+function rdvTabSwitch(containerId, panelId){
+  const container = document.getElementById(containerId);
+  if(!container) return;
+  container.querySelectorAll(".rdvlist-panel").forEach(p => p.classList.remove("active"));
+  const target = document.getElementById(panelId);
+  if(target) target.classList.add("active");
+  const section = container.closest(".rdvlist-section");
+  if(section){
+    section.querySelectorAll(".rdvlist-tab").forEach(tab => {
+      tab.classList.toggle("active", (tab.getAttribute("onclick")||"").includes(`'${panelId}'`));
+    });
+  }
+}
+
+// ── Açıklamadan saat çıkar ───────────────────────────────────────────
+function extractTime(text){
+  if(!text) return "";
+  const t = String(text);
+  const lines = t.split(/[\n\r]+/).map(l=>l.trim()).filter(Boolean);
+  const checks = [...lines.slice(-3).reverse(), t];
+  for(const line of checks){
+    let m;
+    // "saat 14:30" / "saat 14.30"
+    m = line.match(/saat\s+([0-9]{1,2})[:\.]?([0-9]{2})?/i);
+    if(m){ const h=parseInt(m[1]); if(h>=7&&h<=22) return String(h).padStart(2,"0")+":"+(m[2]||"00"); }
+    // "14:30'a" vb
+    m = line.match(/\b([0-9]{1,2}):([0-9]{2})['\u2019]?(a|de|da|te|ta)/i);
+    if(m){ const h=parseInt(m[1]); if(h>=7&&h<=22) return String(h).padStart(2,"0")+":"+m[2]; }
+    // HH:MM (iki nokta)
+    m = line.match(/\b([0-9]{1,2}):([0-9]{2})\b/);
+    if(m){ const h=parseInt(m[1]),min=parseInt(m[2]); if(h>=7&&h<=22&&min>=0&&min<=59) return String(h).padStart(2,"0")+":"+String(min).padStart(2,"0"); }
+    // HH.MM — tarih filtresi (min>12 veya h>12)
+    m = line.match(/\b([0-9]{1,2})\.([0-9]{2})\b/);
+    if(m){ const h=parseInt(m[1]),min=parseInt(m[2]); if(h>=7&&h<=22&&min>=0&&min<=59&&(min>12||h>12)) return String(h).padStart(2,"0")+":"+String(min).padStart(2,"0"); }
+  }
+  return "";
+}
+
+// ── Randevu bölümleri ─────────────────────────────────────────────────
+function buildRandevu(sd, ed){
+  const container = document.getElementById("rdvReport");
+  if(!CRM){ container.innerHTML=""; return; }
+
+  const crmKeys  = CRM.length ? Object.keys(CRM[0]) : [];
+  const CRDV     = findCol(crmKeys,["randevutarihi","randevutar","rdvtarihi","rdvtar","appointment","randevu tarihi","randevu"]);
+  const CK2      = findCol(crmKeys,["kaydeden"]) || "Kaydeden";
+  const CS2      = findCol(crmKeys,["sube"])     || "Şube";
+  const CSONUC2  = findCol(crmKeys,["sonuc","sonuç"]) || "Sonuç";
+  const CADSOYAD = findCol(crmKeys,["adsoyadi","adsoyad","adisoyadi","musteriadi","musteri adi","ad soyad","isim","müşteri adı","müşteri","ad"]);
+  const CTEL     = findCol(crmKeys,["telefon","tel","gsm","cep","phone","mobile"]);
+  const CACIKLAMA= findCol(crmKeys,["aciklama","açıklama","notlar","not","notes","acıklama"]);
+  const CDATE_CRM= findCol(crmKeys,["kayittarihi"]) || "Kayıt Tarihi";
+
+  // Tarih filtreli CRM satırları
+  const filteredCRM = CRM.filter(r => {
+    const d = parseDateCRM(r[CDATE_CRM]);
+    if(!d) return true;
+    if(sd && d < sd) return false;
+    if(ed && d > ed) return false;
+    return true;
+  });
+
+  if(!CRDV){
+    container.innerHTML = '<div class="card rdv-section"><div class="sec-title">📅 Randevular</div>'
+      +'<div class="rdv-empty">⚠️ CRM Excel\'de <b>Randevu Tarihi</b> sütunu bulunamadı.</div></div>';
+    return;
+  }
+
+  const buildMaps = targetDate => {
+    const rows = filteredCRM.filter(r => parseDateCRM(r[CRDV])===targetDate);
+    const subeMap={}, persMap={};
+    for(const r of rows){
+      const sube = norm(r[CS2])||"Belirtilmemiş";
+      const pers = norm(r[CK2])||"Belirtilmemiş";
+      const cs   = _cat(norm(r[CSONUC2]));
+      if(!subeMap[sube]) subeMap[sube]={toplam:0,olumlu:0,olumsuz:0,sonra:0,diger:0};
+      subeMap[sube].toplam++;
+      if(cs.olumlu)subeMap[sube].olumlu++; else if(cs.olumsuz)subeMap[sube].olumsuz++; else if(cs.sonra)subeMap[sube].sonra++; else subeMap[sube].diger++;
+      if(!persMap[pers]) persMap[pers]={toplam:0,olumlu:0,olumsuz:0,sonra:0,diger:0,sube};
+      persMap[pers].toplam++;
+      if(cs.olumlu)persMap[pers].olumlu++; else if(cs.olumsuz)persMap[pers].olumsuz++; else if(cs.sonra)persMap[pers].sonra++; else persMap[pers].diger++;
+    }
+    return {rows, subeMap, persMap};
+  };
+
+  const renderRdvTable = (title, map, showSube) => {
+    const arr = Object.entries(map).filter(([k])=>k&&k!=="nan").sort((a,b)=>b[1].toplam-a[1].toplam);
+    if(!arr.length) return '<div class="rdv-empty">Veri yok</div>';
+    let tot={toplam:0,olumlu:0,olumsuz:0,sonra:0,diger:0}, rows="";
+    for(const [name,d] of arr){
+      rows += `<tr><td>${esc(name)}${showSube&&d.sube?`<span style="color:#8A8474;font-size:.6rem;font-weight:400;margin-left:4px">${esc(d.sube)}</span>`:""}</td>`
+        +`<td style="color:#FFE000;font-weight:800">${d.toplam}</td>`
+        +`<td style="color:#4ADE80">${d.olumlu||"—"}</td>`
+        +`<td style="color:#e74c3c">${d.olumsuz||"—"}</td>`
+        +`<td style="color:#F5C800">${d.sonra||"—"}</td>`
+        +`<td style="color:#8A8474">${d.diger||"—"}</td></tr>`;
+      tot.toplam+=d.toplam; tot.olumlu+=d.olumlu; tot.olumsuz+=d.olumsuz; tot.sonra+=d.sonra; tot.diger+=d.diger;
+    }
+    return `<div class="rdv-tbl-wrap"><table>`
+      +`<thead><tr><th style="text-align:left;color:#C9A000">${title}</th><th style="color:#FFE000">Randevu</th><th style="color:#4ADE80">Olumlu</th><th style="color:#e74c3c">Olumsuz</th><th style="color:#F5C800">S.Ara</th><th style="color:#8A8474">Diğer</th></tr></thead>`
+      +`<tbody>${rows}</tbody>`
+      +`<tfoot><tr><td>TOPLAM</td><td style="color:#FFE000">${tot.toplam}</td><td style="color:#4ADE80">${tot.olumlu||"—"}</td><td style="color:#e74c3c">${tot.olumsuz||"—"}</td><td style="color:#F5C800">${tot.sonra||"—"}</td><td style="color:#8A8474">${tot.diger||"—"}</td></tr></tfoot>`
+      +`</table></div>`;
+  };
+
+  const renderBlock = (label, emoji, accentColor, offset) => {
+    const targetDate = getDateStr(offset);
+    const display    = targetDate.split("-").reverse().join(".");
+    const {rows, subeMap, persMap} = buildMaps(targetDate);
+    const total = rows.length;
+    const inner = total===0
+      ? `<div class="rdv-empty">📭 ${display} tarihine ait randevu kaydı yok.</div>`
+      : `<div class="rdv-grid">${renderRdvTable("🏢 Şube",subeMap,false)}${renderRdvTable("👤 Personel",persMap,true)}</div>`;
+    return `<div class="card rdv-section" style="border-left:3px solid ${accentColor}">`
+      +`<div class="sec-title">${emoji} ${label}<span class="rdv-badge" style="background:${accentColor};color:#000">${total}</span><span class="rdv-date-lbl">${display}</span></div>`
+      +inner+`</div>`;
+  };
+
+  const renderList = (label, emoji, accentColor, offset) => {
+    const targetDate = getDateStr(offset);
+    const display    = targetDate.split("-").reverse().join(".");
+    const rows = filteredCRM.filter(r => parseDateCRM(r[CRDV])===targetDate);
+    if(!rows.length){
+      return `<div class="card rdvlist-section" style="border-left:3px solid ${accentColor}">`
+        +`<div class="sec-title">${emoji} ${label}<span class="rdv-badge" style="background:${accentColor};color:#000">0</span><span class="rdv-date-lbl">${display}</span></div>`
+        +`<div class="rdvlist-empty">📭 Bu tarihe ait randevu yok.</div></div>`;
+    }
+    const subeGroups = {};
+    for(const r of rows){
+      const sube = norm(r[CS2])||"Belirtilmemiş";
+      if(!subeGroups[sube]) subeGroups[sube]=[];
+      subeGroups[sube].push({
+        ad:   CADSOYAD  ? String(r[CADSOYAD]||"").trim()   : "",
+        tel:  CTEL      ? String(r[CTEL]||"").trim()       : "",
+        saat: extractTime(CACIKLAMA ? String(r[CACIKLAMA]||"").trim() : "")
+      });
+    }
+    const subeList = Object.keys(subeGroups).sort();
+    const uid = `rdvl_${offset}_${Date.now()}`;
+    let tabs="", panels="";
+    subeList.forEach((s,si) => {
+      tabs += `<button class="rdvlist-tab${si===0?" active":""}" onclick="rdvTabSwitch('${uid}','${uid}_${si}')">${esc(s)} <span style="opacity:.7">(${subeGroups[s].length})</span></button>`;
+      const items = [...subeGroups[s]].sort((a,b)=>{ if(a.saat&&!b.saat)return-1; if(!a.saat&&b.saat)return 1; return a.saat<b.saat?-1:a.saat>b.saat?1:0; });
+      let itemHtml="";
+      items.forEach((itm,ii) => {
+        itemHtml += `<div class="rdvlist-item">`
+          +`<div class="rdvlist-num">${ii+1}</div>`
+          +`<div class="rdvlist-info"><div class="rdvlist-name">${itm.ad||'<span style="color:#8A8474">—</span>'}</div>`
+          +(itm.tel?`<div class="rdvlist-phone">📞 ${esc(itm.tel)}</div>`:`<div class="rdvlist-phone" style="color:#8A8474">Telefon yok</div>`)
+          +`</div>`
+          +(itm.saat?`<div class="rdvlist-time">⏰ ${itm.saat}</div>`:`<div class="rdvlist-notime">—</div>`)
+          +`</div>`;
+      });
+      panels += `<div class="rdvlist-panel${si===0?" active":""}" id="${uid}_${si}">${itemHtml}</div>`;
+    });
+    return `<div class="card rdvlist-section" style="border-left:3px solid ${accentColor}">`
+      +`<div class="sec-title">${emoji} ${label}<span class="rdv-badge" style="background:${accentColor};color:#000">${rows.length}</span><span class="rdv-date-lbl">${display}</span></div>`
+      +`<div class="rdvlist-sube-tabs">${tabs}</div><div id="${uid}">${panels}</div></div>`;
+  };
+
+  container.innerHTML =
+    renderBlock("Yarınki Randevular","📅","#FFE000",1);
+}
+
+// ── Ana build ─────────────────────────────────────────────────────────
+function build(){
+  const sd = document.getElementById("sd").value;
+  const ed = document.getElementById("ed").value;
+
+  if(!CRM && !CIRO){
+    document.getElementById("report").innerHTML = '<div class="loading">Excel dosyalarını yükleyin.</div>';
+    document.getElementById("rdvReport").innerHTML = "";
+    document.getElementById("dbg").style.display = "none";
+    return;
+  }
+
+  buildRandevu(sd, ed);
+
+  const crmKeys  = CRM  && CRM.length  ? Object.keys(CRM[0])  : [];
+  const ciroKeys = CIRO && CIRO.length ? Object.keys(CIRO[0]) : [];
+
+  const CK     = findCol(crmKeys,["kaydeden"])    || "Kaydeden";
+  const CS     = findCol(crmKeys,["sube"])        || "Şube";
+  const CSONUC = findCol(crmKeys,["sonuc","sonuç"]) || "Sonuç";
+  const CNOT   = findCol(crmKeys,["notlar","not"]) || "Notlar";
+  const CREF   = findCol(crmKeys,["referans"])    || "Referans";
+  const CT     = findCol(crmKeys,["sonteklif","teklifficiyati"]) || "Son Teklif Fiyatı";
+  const CDATE  = findCol(crmKeys,["kayittarihi"]) || "Kayıt Tarihi";
+  const CRDV_B = findCol(crmKeys,["randevutarihi","randevutar","rdvtarihi","rdvtar","randevu tarihi","randevu"]);
+  const tomorrowStr = getDateStr(1);
+
+  const CP    = findCol(ciroKeys,["sonegitimekleyen","egitimekleyen"]) || "Son Eğitim Ekleyen";
+  const CSB   = findCol(ciroKeys,["sube"])      || "Şube";
+  const CCREF = findCol(ciroKeys,["referans"])  || "Referans";
+  const CCIRO = findCol(ciroKeys,["egitimciro"])|| "Eğitim Ciro";
+  const CINDIRIM = findCol(ciroKeys,["indirim"]) || "İndirim";
+  const CTAH  = findCol(ciroKeys,["tahsilat"])  || "Tahsilat";
+  const CKUR  = findCol(ciroKeys,["kur"])       || "Kur";
+  const CDATE2= findCol(ciroKeys,["kayittarihi","kayıttarihi","tarih","date","kayit tarihi","kayıt tarihi","egitimtarihi","eğitimtarihi"]) || "Kayıt Tarihi";
+
+  const inRange = (v, isCRM) => {
+    const d = isCRM ? parseDateCRM(v) : parseDateCiro(v);
+    if(!d) return true;
+    if(sd && d<sd) return false;
+    if(ed && d>ed) return false;
+    return true;
+  };
+
+  const kFilt = (CRM||[]).filter(r => inRange(r[CDATE],true));
+  const cFilt = (CIRO||[]).filter(r => inRange(r[CDATE2],false));
+
+  let ciroSample = "—";
+  if(CIRO && CIRO.length){
+    const raw = CIRO[0][CDATE2];
+    const parsed = parseDateCiro(raw);
+    ciroSample = `"${raw}" (${typeof raw}) → ${parsed||"null"}`;
+    console.log("Ciro tarih örnek:", raw, typeof raw, "→", parsed);
+    console.log("Ciro tüm sütunlar:", ciroKeys.join(" | "));
+    // İlk satırdaki tüm değerleri de yazdır
+    console.log("Ciro ilk satır:", JSON.stringify(CIRO[0]));
+  }
+
+  const dbg = document.getElementById("dbg");
+  dbg.style.display = "block";
+  dbg.innerHTML = `🔍 CRM: ${kFilt.length}/${(CRM||[]).length} | Ciro: ${cFilt.length}/${(CIRO||[]).length} | ${sd||"başlangıç"} → ${ed||"bugün"}<br>`
+    + `Ciro sütun: "${CDATE2}" | Örnek: ${ciroSample}<br>`
+    + `<span style="color:#666;font-size:.58rem">Ciro sütunlar: ${ciroKeys.slice(0,10).join(", ")}</span>`;
+
+  if(!kFilt.length && !cFilt.length){
+    document.getElementById("report").innerHTML = '<div class="loading">Seçili tarih aralığında veri yok.</div>';
+    return;
+  }
+
+  const emptyD = () => ({
+    crm:0, ts:0, tc:0, ks:0, kc:0, kur:0, tahsilat:0,
+    olumlu:0, olumsuz:0, sonra:0, alakasiz:0,
+    pot_y:0, pot_o:0, pot_d:0, rdv:0, refs:{}
+  });
+
+  const addCRM = (map, key, ref, t, sonuc, note) => {
+    if(!key) return;
+    if(!map[key]) map[key] = emptyD();
+    map[key].crm++;
+    if(t>0){ map[key].ts++; map[key].tc+=t; }
+    const c=_cat(sonuc), p=_pot(note);
+    if(c.olumlu)map[key].olumlu++; if(c.olumsuz)map[key].olumsuz++;
+    if(c.sonra)map[key].sonra++;   if(c.alakasiz)map[key].alakasiz++;
+    if(p==="y")map[key].pot_y++; else if(p==="o")map[key].pot_o++; else map[key].pot_d++;
+    if(!map[key].refs[ref]) map[key].refs[ref]=emptyD();
+    const rc=map[key].refs[ref];
+    rc.crm++;
+    if(t>0){ rc.ts++; rc.tc+=t; }
+    if(c.olumlu)rc.olumlu++; if(c.olumsuz)rc.olumsuz++;
+    if(c.sonra)rc.sonra++;   if(c.alakasiz)rc.alakasiz++;
+    if(p==="y")rc.pot_y++; else if(p==="o")rc.pot_o++; else rc.pot_d++;
+  };
+
+  const addCiro = (map, key, ref, c, tah, kur) => {
+    if(!key) return;
+    if(!map[key]) map[key]=emptyD();
+    map[key].ks++; map[key].kc+=c; map[key].tahsilat+=tah; map[key].kur+=kur;
+    if(!map[key].refs[ref]) map[key].refs[ref]=emptyD();
+    map[key].refs[ref].ks++; map[key].refs[ref].kc+=c;
+    map[key].refs[ref].tahsilat+=tah; map[key].refs[ref].kur+=kur;
+  };
+
+  const pMap={}, sMap={};
+
+  for(const r of kFilt){
+    const pKey   = norm(r[CK]);
+    const sKey   = norm(r[CS]);
+    const refKey = norm(r[CREF]).toUpperCase();
+    addCRM(pMap, pKey, refKey, parseTeklif(r[CT]), r[CSONUC], r[CNOT]);
+    addCRM(sMap, sKey, refKey, parseTeklif(r[CT]), r[CSONUC], r[CNOT]);
+    if(CRDV_B && parseDateCRM(r[CRDV_B])===tomorrowStr){
+      if(pMap[pKey]) pMap[pKey].rdv++;
+      if(sMap[sKey]) sMap[sKey].rdv++;
+    }
+  }
+
+  for(const r of cFilt){
+    const c   = parseCiroVal(r[CCIRO]);
+    const tah = parseCiroVal(r[CTAH]);
+    const kur = parseFloat(r[CKUR])||0;
+    addCiro(pMap, norm(r[CP]),         norm(r[CCREF]).toUpperCase(), c, tah, kur);
+    addCiro(sMap, normSube(r[CSB]),    norm(r[CCREF]).toUpperCase(), c, tah, kur);
+  }
+
+  _tableIdx = 0;
+  document.getElementById("report").innerHTML =
+    renderTable("👤 Personel Bazlı Özet", pMap) +
+    renderTable("🏢 Şube Bazlı Özet",    sMap);
+}
+
+// ── Tablo render ──────────────────────────────────────────────────────
+function renderTable(title, map){
+  const arr = Object.entries(map)
+    .filter(([k])=>k&&k!=="nan")
+    .map(([name,d])=>({name,d}))
+    .sort((a,b)=>b.d.kc-a.d.kc);
+  if(!arr.length) return "";
+
+  const C = {
+    teklif:"#a78bfa", kayit:"#4ADE80", rdv:"#F5C800", kyt:"#4ADE80",
+    kc:"#a78bfa", tc:"#e67e22", ciro:"#e74c3c", tah:"#4ADE80", kur:"#F5C800"
+  };
+
+  const theadHtml = `<thead class="ph"><tr>
+    <th style="text-align:left;color:#C9A000">İsim</th>
+    <th>T.Data</th>
+    <th style="color:${C.teklif}">Teklif</th>
+    <th style="color:${C.kayit}">Kayıt</th>
+    <th style="color:${C.kur}">Kur</th>
+    <th style="color:#FFE000" title="Yarınki randevu">Rdv↑</th>
+    <th style="color:${C.rdv}">Rdv%</th>
+    <th style="color:${C.kyt}">Kyt%</th>
+    <th style="color:${C.kc}">Kayıt Ciro</th>
+    <th style="color:${C.tc}">Top.Teklif Ciro</th>
+    <th style="color:${C.ciro}">Ciro%</th>
+    <th style="color:${C.tah}">Tahsilat</th>
+    <th style="color:#4ADE80">Olumlu</th>
+    <th style="color:#e74c3c">Olumsuz</th>
+    <th style="color:#F5C800">S.Ara</th>
+    <th style="color:#8A8474">Alksz</th>
+    <th style="color:#4ADE80">🟢</th>
+    <th style="color:#F5C800">🟡</th>
+    <th style="color:#e74c3c">🔴</th>
+  </tr></thead>`;
+
+  let tot = {td:0,ts:0,ks:0,kc:0,tc:0,tah:0,kur:0,rdv:0,
+    olumlu:0,olumsuz:0,sonra:0,alakasiz:0,pot_y:0,pot_o:0,pot_d:0};
+  let cards = "";
+
+  for(const {name,d} of arr){
+    const td    = d.crm + d.ks;
+    const tsTot = d.ts  + d.ks;
+    const rdvVal= d.rdv ||0;
+
+    const mainRow = `<tr class="pm">
+      <td style="color:#FFE000">${esc(name)}</td>
+      <td style="color:#F0ECD8">${td}</td>
+      <td style="color:${C.teklif}">${tsTot}</td>
+      <td style="color:${C.kayit}">${d.ks}</td>
+      <td style="color:${C.kur}">${d.kur}</td>
+      <td style="color:#FFE000;font-weight:${rdvVal>0?"800":"400"}">${rdvVal||"—"}</td>
+      <td style="color:${C.rdv}">${pct(tsTot,td)}</td>
+      <td style="color:${C.kyt}">${pct(d.ks,tsTot)}</td>
+      <td style="color:${C.kc}">${tl(d.kc)}</td>
+      <td style="color:${C.tc}">${tl(d.tc+d.kc)}</td>
+      <td style="color:${C.ciro}">${pct(d.kc,d.tc+d.kc)}</td>
+      <td style="color:${C.tah}">${tl(d.tahsilat)}</td>
+      <td style="color:#4ADE80">${d.olumlu}</td>
+      <td style="color:#e74c3c">${d.olumsuz}</td>
+      <td style="color:#F5C800">${d.sonra}</td>
+      <td style="color:#8A8474">${d.alakasiz}</td>
+      <td style="color:#4ADE80">${d.pot_y}</td>
+      <td style="color:#F5C800">${d.pot_o}</td>
+      <td style="color:#e74c3c">${d.pot_d}</td>
+    </tr>`;
+
+    let refRows = "";
+    for(const [ref,rd] of Object.entries(d.refs).filter(([,r])=>r.crm+r.ks>0).sort((a,b)=>b[1].kc-a[1].kc)){
+      const rtd   = rd.crm+rd.ks;
+      const rtsTot= rd.ts +rd.ks;
+      refRows += `<tr class="pr">
+        <td>↳ ${esc(ref)}</td>
+        <td>${rtd}</td>
+        <td style="color:${C.teklif}">${rtsTot||"—"}</td>
+        <td style="color:${C.kayit}">${rd.ks||"—"}</td>
+        <td style="color:${C.kur}">${rd.kur||"—"}</td>
+        <td>—</td>
+        <td style="color:${C.rdv}">${pct(rtsTot,rtd)}</td>
+        <td style="color:${C.kyt}">${pct(rd.ks,rtsTot)}</td>
+        <td style="color:${C.kc}">${tl(rd.kc)}</td>
+        <td style="color:${C.tc}">${tl(rd.tc+rd.kc)}</td>
+        <td style="color:${C.ciro}">${pct(rd.kc,rd.tc+rd.kc)}</td>
+        <td style="color:${C.tah}">${tl(rd.tahsilat)}</td>
+        <td style="color:#4ADE80">${rd.olumlu||"—"}</td>
+        <td style="color:#e74c3c">${rd.olumsuz||"—"}</td>
+        <td style="color:#F5C800">${rd.sonra||"—"}</td>
+        <td style="color:#8A8474">${rd.alakasiz||"—"}</td>
+        <td style="color:#4ADE80">${rd.pot_y||"—"}</td>
+        <td style="color:#F5C800">${rd.pot_o||"—"}</td>
+        <td style="color:#e74c3c">${rd.pot_d||"—"}</td>
+      </tr>`;
+    }
+
+    cards += `<div class="pers-card"><table>${theadHtml}<tbody>${mainRow}${refRows}</tbody></table></div>`;
+
+    tot.td+=td; tot.ts+=d.ts; tot.ks+=d.ks; tot.kc+=d.kc; tot.tc+=d.tc;
+    tot.tah+=d.tahsilat; tot.kur+=d.kur; tot.rdv+=rdvVal;
+    tot.olumlu+=d.olumlu; tot.olumsuz+=d.olumsuz; tot.sonra+=d.sonra;
+    tot.alakasiz+=d.alakasiz; tot.pot_y+=d.pot_y; tot.pot_o+=d.pot_o; tot.pot_d+=d.pot_d;
+  }
+
+  const totTs=tot.ts+tot.ks, totTc=tot.tc+tot.kc;
+  const totRow = `<div class="pers-card" style="border-color:rgba(255,224,0,.3)">
+    <table><tbody><tr class="pm" style="background:rgba(255,224,0,.06)">
+      <td style="color:#F5C800">TOPLAM</td>
+      <td style="color:#F0ECD8">${tot.td}</td>
+      <td style="color:${C.teklif}">${totTs}</td>
+      <td style="color:${C.kayit}">${tot.ks}</td>
+      <td style="color:${C.kur}">${tot.kur}</td>
+      <td style="color:#FFE000">${tot.rdv||"—"}</td>
+      <td style="color:${C.rdv}">${pct(totTs,tot.td)}</td>
+      <td style="color:${C.kyt}">${pct(tot.ks,totTs)}</td>
+      <td style="color:${C.kc}">${tl(tot.kc)}</td>
+      <td style="color:${C.tc}">${tl(totTc)}</td>
+      <td style="color:${C.ciro}">${pct(tot.kc,totTc)}</td>
+      <td style="color:${C.tah}">${tl(tot.tah)}</td>
+      <td style="color:#4ADE80">${tot.olumlu}</td>
+      <td style="color:#e74c3c">${tot.olumsuz}</td>
+      <td style="color:#F5C800">${tot.sonra}</td>
+      <td style="color:#8A8474">${tot.alakasiz}</td>
+      <td style="color:#4ADE80">${tot.pot_y}</td>
+      <td style="color:#F5C800">${tot.pot_o}</td>
+      <td style="color:#e74c3c">${tot.pot_d}</td>
+    </tr></tbody></table>
+  </div>`;
+
+  return `<div class="sec-title">${title}</div><div class="pers-cards-wrap">${cards}${totRow}</div>`;
+}
+
+// ── Temizle ───────────────────────────────────────────────────────────
+function clearD(){
+  document.getElementById("sd").value="";
+  document.getElementById("ed").value="";
+  build();
+}
+
+// ── Başlangıç ─────────────────────────────────────────────────────────
+(function init(){
+  const t = new Date();
+  document.getElementById("sd").value = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-01`;
+  document.getElementById("ed").value = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
+  // Excel yükleme yalnızca yöneticide; diğer kullanıcılar kayıtlı veriyi görür
+  Panel.hazir.then(b=>{if(b.admin)document.querySelectorAll(".yukle").forEach(x=>x.hidden=false);loadFromFB();});
+})();
+</script>
+</body>
+</html>
