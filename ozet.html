@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache,no-store,must-revalidate"/>
 <meta name="robots" content="noindex,nofollow"/>
 <title>Özet Rapor</title>
-<link href="https://fonts.googleapis.com/css2?family=Raleway:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"/>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -16,72 +16,78 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
-body{background:#0A0A0A;color:#F0ECD8;font-family:'Raleway',sans-serif;min-height:100vh;padding:16px}
-h1{font-size:1.5rem;font-weight:800;color:#FFE000;margin-bottom:14px}
-.card{background:#161616;border:1px solid rgba(255,255,255,.06);border-radius:8px;padding:12px 14px;margin-bottom:10px}
+body{background:#f3f6fb;color:#26324a;font-family:Poppins,-apple-system,'Segoe UI',Arial,sans-serif;min-height:100vh;padding:16px}
+h1{font-size:1.5rem;font-weight:600;color:#2b4c7e;margin-bottom:14px}
+.card{background:#ffffff;box-shadow:0 1px 2px rgba(38,50,74,.05);border:1px solid rgba(38,50,74,0.13);border-radius:8px;padding:12px 14px;margin-bottom:10px}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.lbl{font-size:.6rem;color:#C9A000;font-weight:700;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
-input[type=date]{padding:5px 8px;background:#0F0F0F;border:1px solid rgba(255,255,255,.1);color:#F0ECD8;font-family:Raleway,sans-serif;font-size:.76rem;border-radius:5px;outline:none}
-button{padding:5px 12px;border:none;border-radius:5px;font-family:Raleway,sans-serif;font-weight:800;font-size:.72rem;cursor:pointer}
-.btn-y{background:#FFE000;color:#000}
-.btn-g{background:none;border:1px solid rgba(255,255,255,.12);color:#8A8474}
+.lbl{font-size:.6rem;color:#5b6880;font-weight:700;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+input[type=date]{padding:5px 8px;background:#ffffff;border:1px solid rgba(38,50,74,0.22);color:#26324a;font-family:Poppins,sans-serif;font-size:.76rem;border-radius:5px;outline:none}
+button{padding:5px 12px;border:none;border-radius:5px;font-family:Poppins,sans-serif;font-weight:800;font-size:.72rem;cursor:pointer}
+.btn-y{background:#2f68c4;color:#fff}
+.btn-g{background:none;border:1px solid rgba(38,50,74,0.26);color:#5b6880}
 .file-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
-.file-btn{padding:6px 14px;background:#FFE000;border-radius:5px;color:#000;font-weight:800;font-size:.74rem;cursor:pointer;white-space:nowrap;display:inline-block}
-.file-name{font-size:.7rem;color:#8A8474}
-.sw-link{font-size:.7rem;color:#FFE000;margin-left:auto;text-decoration:underline}
-.debug{font-size:.64rem;color:#8A8474;padding:5px 10px;background:#111;border-radius:5px;margin-bottom:10px}
-.sec-title{font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:#C9A000;font-weight:700;margin-bottom:8px;margin-top:16px}
-.loading{padding:20px;color:#8A8474;font-size:.8rem}
-.arrow{font-size:.6rem;margin-left:4px;color:#8A8474}
+.file-btn{padding:6px 14px;background:#2f68c4;border-radius:5px;color:#fff;font-weight:800;font-size:.74rem;cursor:pointer;white-space:nowrap;display:inline-block}
+.file-name{font-size:.7rem;color:#5b6880}
+.sw-btn{margin-left:auto;background:#fff;border:1px solid #2f68c4;color:#2f68c4}
+.sw-btn:hover{background:#eaf0fa}
+.sw-kur{font-size:.74rem;color:#26324a;margin-top:8px;border-top:1px solid #dde4ee;padding-top:8px}
+.sw-kur summary{cursor:pointer;color:#2f68c4;font-weight:600}
+.sw-kur ol{margin:8px 0 4px 18px;line-height:1.7}
+.sw-yer{display:inline-block;padding:4px 12px;border-radius:5px;background:#2f68c4;color:#fff!important;font-weight:700;text-decoration:none;cursor:grab}
+#swDurum{font-size:.74rem;margin-top:6px;color:#1f7a45}
+.debug{font-size:.64rem;color:#5b6880;padding:5px 10px;background:#f7f9fc;border-radius:5px;margin-bottom:10px}
+.sec-title{font-size:.64rem;letter-spacing:.12em;text-transform:uppercase;color:#5b6880;font-weight:700;margin-bottom:8px;margin-top:16px}
+.loading{padding:20px;color:#5b6880;font-size:.8rem}
+.arrow{font-size:.6rem;margin-left:4px;color:#5b6880}
 
 /* Per-person cards */
 .pers-cards-wrap{overflow-x:auto}
-.pers-card{border-radius:8px;border:1px solid rgba(255,255,255,.07);margin-bottom:8px;overflow:hidden}
+.pers-card{border-radius:8px;border:1px solid rgba(38,50,74,0.15);margin-bottom:8px;overflow:hidden}
 .pers-card table{width:100%;border-collapse:collapse;min-width:1100px}
-.pers-card .ph th{padding:4px 8px;font-size:.5rem;letter-spacing:.05em;text-transform:uppercase;font-weight:700;text-align:right;white-space:nowrap;color:#7A7060;background:#0d0d0d;border-bottom:1px solid rgba(255,255,255,.06)}
+.pers-card .ph th{padding:4px 8px;font-size:.5rem;letter-spacing:.05em;text-transform:uppercase;font-weight:700;text-align:right;white-space:nowrap;color:#5b6880;background:#eef2f8;border-bottom:1px solid rgba(38,50,74,0.13)}
 .pers-card .ph th:first-child{text-align:left}
-.pers-card .pm td{padding:7px 8px;font-size:.74rem;font-weight:700;text-align:right;white-space:nowrap;background:#1b1b0f;border-bottom:1px solid rgba(255,200,0,.12)}
-.pers-card .pm td:first-child{text-align:left;color:#FFE000}
-.pers-card .pr td{padding:4px 8px;font-size:.67rem;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.03);color:#C0BAA8;background:#111}
+.pers-card .pm td{padding:7px 8px;font-size:.74rem;font-weight:700;text-align:right;white-space:nowrap;background:#eaf0fa;border-bottom:1px solid rgba(47,104,196,.12)}
+.pers-card .pm td:first-child{text-align:left;color:#2f68c4}
+.pers-card .pr td{padding:4px 8px;font-size:.67rem;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(38,50,74,0.07);color:#26324a;background:#f7f9fc}
 .pers-card .pr:last-child td{border-bottom:none}
-.pers-card .pr td:first-child{text-align:left;color:#6A6460;padding-left:18px}
+.pers-card .pr td:first-child{text-align:left;color:#5b6880;padding-left:18px}
 
 /* Randevu özet tabloları */
 .rdv-section{margin-bottom:24px}
 .rdv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:700px){.rdv-grid{grid-template-columns:1fr}}
-.rdv-tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid rgba(255,255,255,.08)}
+.rdv-tbl-wrap{overflow-x:auto;border-radius:8px;border:1px solid rgba(38,50,74,0.18)}
 .rdv-tbl-wrap table{width:100%;border-collapse:collapse;min-width:280px}
-.rdv-tbl-wrap thead th{padding:6px 10px;font-size:.55rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700;text-align:right;border-bottom:2px solid rgba(255,224,0,.3);color:#C9A000;white-space:nowrap}
+.rdv-tbl-wrap thead th{padding:6px 10px;font-size:.55rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700;text-align:right;border-bottom:2px solid rgba(47,104,196,.3);color:#5b6880;white-space:nowrap}
 .rdv-tbl-wrap thead th:first-child{text-align:left}
-.rdv-tbl-wrap tbody td{padding:5px 10px;font-size:.72rem;text-align:right;border-bottom:1px solid rgba(255,255,255,.04);color:#F0ECD8;white-space:nowrap}
-.rdv-tbl-wrap tbody td:first-child{text-align:left;font-weight:700;color:#FFE000}
-.rdv-tbl-wrap tfoot td{padding:5px 10px;font-size:.72rem;font-weight:800;text-align:right;border-top:2px solid rgba(255,224,0,.3);background:rgba(255,224,0,.04);color:#F0ECD8}
-.rdv-tbl-wrap tfoot td:first-child{text-align:left;color:#F5C800}
-.rdv-badge{display:inline-block;background:#FFE000;color:#000;font-size:.6rem;font-weight:800;padding:1px 7px;border-radius:20px;margin-left:6px;vertical-align:middle}
-.rdv-empty{padding:14px;color:#8A8474;font-size:.75rem;text-align:center}
-.rdv-date-lbl{font-size:.64rem;color:#8A8474;margin-left:8px;font-weight:400}
+.rdv-tbl-wrap tbody td{padding:5px 10px;font-size:.72rem;text-align:right;border-bottom:1px solid rgba(38,50,74,0.09);color:#26324a;white-space:nowrap}
+.rdv-tbl-wrap tbody td:first-child{text-align:left;font-weight:700;color:#2f68c4}
+.rdv-tbl-wrap tfoot td{padding:5px 10px;font-size:.72rem;font-weight:800;text-align:right;border-top:2px solid rgba(47,104,196,.3);background:rgba(47,104,196,.04);color:#26324a}
+.rdv-tbl-wrap tfoot td:first-child{text-align:left;color:#9a5b00}
+.rdv-badge{display:inline-block;background:#2f68c4;color:#fff;font-size:.6rem;font-weight:800;padding:1px 7px;border-radius:20px;margin-left:6px;vertical-align:middle}
+.rdv-empty{padding:14px;color:#5b6880;font-size:.75rem;text-align:center}
+.rdv-date-lbl{font-size:.64rem;color:#5b6880;margin-left:8px;font-weight:400}
 
 /* Randevu detay listesi */
 .rdvlist-section{margin-bottom:24px}
 .rdvlist-sube-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.rdvlist-tab{padding:4px 12px;border-radius:20px;font-size:.65rem;font-weight:700;letter-spacing:.04em;cursor:pointer;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.04);color:#8A8474;transition:all .15s}
-.rdvlist-tab.active{background:#FFE000;color:#000;border-color:#FFE000}
+.rdvlist-tab{padding:4px 12px;border-radius:20px;font-size:.65rem;font-weight:700;letter-spacing:.04em;cursor:pointer;border:1px solid rgba(38,50,74,0.30);background:rgba(38,50,74,0.09);color:#5b6880;transition:all .15s}
+.rdvlist-tab.active{background:#2f68c4;color:#fff;border-color:#2f68c4}
 .rdvlist-panel{display:none}
 .rdvlist-panel.active{display:block}
-.rdvlist-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.04)}
+.rdvlist-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid rgba(38,50,74,0.09)}
 .rdvlist-item:last-child{border-bottom:none}
-.rdvlist-num{width:20px;text-align:right;font-size:.6rem;color:#8A8474;flex-shrink:0}
+.rdvlist-num{width:20px;text-align:right;font-size:.6rem;color:#5b6880;flex-shrink:0}
 .rdvlist-info{flex:1;min-width:0}
-.rdvlist-name{font-size:.75rem;font-weight:700;color:#FFE000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rdvlist-phone{font-size:.68rem;color:#4ADE80;margin-top:1px}
-.rdvlist-time{font-size:.65rem;color:#F5C800;font-weight:700;flex-shrink:0;background:rgba(245,200,0,.1);padding:2px 7px;border-radius:10px}
-.rdvlist-notime{font-size:.6rem;color:#8A8474;flex-shrink:0}
-.rdvlist-empty{padding:10px;color:#8A8474;font-size:.72rem;text-align:center}
+.rdvlist-name{font-size:.75rem;font-weight:700;color:#2f68c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rdvlist-phone{font-size:.68rem;color:#1f7a45;margin-top:1px}
+.rdvlist-time{font-size:.65rem;color:#9a5b00;font-weight:700;flex-shrink:0;background:rgba(47,104,196,.1);padding:2px 7px;border-radius:10px}
+.rdvlist-notime{font-size:.6rem;color:#5b6880;flex-shrink:0}
+.rdvlist-empty{padding:10px;color:#5b6880;font-size:.72rem;text-align:center}
 </style>
 </head>
 <body>
-<h1>📈 Özet Rapor</h1>
+<h1>Özet Rapor</h1>
 
 <div class="card">
   <div class="file-row">
@@ -89,22 +95,31 @@ button{padding:5px 12px;border:none;border-radius:5px;font-family:Raleway,sans-s
     <input type="file" id="crmFile" accept=".xlsx,.xls" style="display:none" onchange="loadCRM(this)"/>
     <label for="crmFile" class="file-btn yukle" hidden>Dosya Seç</label>
     <span id="crmFN" class="file-name">Dosya seçilmedi</span>
-    <a class="sw-link yukle" hidden href="https://panel.smartwork.net.tr/crm/ongorusmelistesi" target="_blank" rel="noopener">SmartWork’te aç ↗</a>
+    <button type="button" class="sw-btn yukle" hidden onclick="swCek('crm')">SmartWork’ten çek</button>
   </div>
   <div class="file-row">
     <span class="lbl">📂 Ciro Excel</span>
     <input type="file" id="ciroFile" accept=".xlsx,.xls" style="display:none" onchange="loadCiro(this)"/>
     <label for="ciroFile" class="file-btn yukle" hidden>Dosya Seç</label>
     <span id="ciroFN" class="file-name">Dosya seçilmedi</span>
-    <a class="sw-link yukle" hidden href="https://panel.smartwork.net.tr/raporlar/toplamlar" target="_blank" rel="noopener">SmartWork’te aç ↗</a>
-  </div>
+    <button type="button" class="sw-btn yukle" hidden onclick="swCek('ciro')">SmartWork’ten çek</button>
+    <details class="sw-kur yukle" hidden>
+    <summary>SmartWork’ten çekme nasıl çalışır? (ilk seferde bir kez kur)</summary>
+    <ol>
+      <li>Şu düğmeyi Chrome’un yer imleri çubuğuna sürükle: <a class="sw-yer" href="javascript:(async()=>{const%20P='https://izmirenglishtime.github.io';if(!/(%5E|%5C.)panel%5C.smartwork%5C.net%5C.tr%24/.test(location.hostname)){alert('Bu%20d%C3%BC%C4%9Fme%20yaln%C4%B1zca%20SmartWork%20sayfalar%C4%B1nda%20%C3%A7al%C4%B1%C5%9F%C4%B1r.');return}const%20tip=/ongorusme/i.test(location.pathname)?'crm':/toplamlar/i.test(location.pathname)?'ciro':null;if(!tip){alert('%C3%96nce%20%C3%96ng%C3%B6r%C3%BC%C5%9Fme%20listesi%20veya%20Raporlar%20>%20Toplamlar%20sayfas%C4%B1n%C4%B1%20a%C3%A7.');return}if(!window.opener){alert('Panel%20ba%C4%9Flant%C4%B1s%C4%B1%20bulunamad%C4%B1.%20Bu%20sayfay%C4%B1%20paneldeki%20%22SmartWork%5C'ten%20%C3%A7ek%22%20d%C3%BC%C4%9Fmesiyle%20a%C3%A7,%20sonra%20tekrar%20dene.');return}const%20gonder=m=>window.opener.postMessage(Object.assign({kaynak:'smartwork',tip:tip},m),P);const%20tarih=new%20Date().toISOString().slice(0,10);const%20metin=e=>((e.textContent||'')+'%20'+(e.title||'')+'%20'+(e.getAttribute('href')||'')+'%20'+(typeof%20e.className==='string'?e.className:'')).toLowerCase();for(const%20e%20of%20document.querySelectorAll('a[href]')){const%20h=e.getAttribute('href');if(!/excel|xls|d%C4%B1%C5%9Fa%20aktar|disa%20aktar|export/.test(metin(e))||/%5E(%23|javascript:)/i.test(h))continue;try{const%20r=await%20fetch(new%20URL(h,location.href),{credentials:'include'});const%20ct=r.headers.get('content-type')||'';if(r.ok&&!/text%5C/html/i.test(ct)){gonder({ad:tip+'-'+tarih+'.xlsx',dosya:await%20r.arrayBuffer()});alert('Excel%20panele%20g%C3%B6nderildi.%20Panel%20sekmesine%20d%C3%B6nebilirsin.');return}}catch(x){}}const%20temiz=s=>{const%20d=document.createElement('div');d.innerHTML=String(s==null?'':s);return%20d.textContent.replace(/%5Cs+/g,'%20').trim()};const%20t=[...document.querySelectorAll('table')].filter(x=>x.offsetParent!==null).sort((a,b)=>b.rows.length-a.rows.length)[0];if(!t){alert('Sayfada%20tablo%20bulunamad%C4%B1.%20Excel%E2%80%99i%20indirip%20paneldeki%20%22Dosya%20Se%C3%A7%22%20ile%20y%C3%BCkle.');return}const%20hr=t.tHead&&t.tHead.rows.length?t.tHead.rows[t.tHead.rows.length-1]:t.rows[0];const%20bas=[...hr.cells].map((c,i)=>temiz(c.innerHTML)||('S%C3%BCtun%20'+(i+1)));let%20trs=null;try{const%20%24=window.jQuery;if(%24&&%24.fn&&%24.fn.dataTable&&%24.fn.dataTable.isDataTable(t))trs=%24(t).DataTable().rows({search:'applied'}).nodes().toArray()}catch(x){}if(!trs)trs=[...(t.tBodies[0]?t.tBodies[0].rows:[])].filter(r=>r!==hr);const%20satirlar=trs.map(tr=>[...tr.cells].map(c=>temiz(c.innerHTML))).filter(r=>r.length>1).map(r=>{const%20o={};bas.forEach((h,i)=>o[h]=r[i]==null?'':r[i]);return%20o});if(!satirlar.length){alert('Tabloda%20sat%C4%B1r%20bulunamad%C4%B1.');return}gonder({ad:tip+'-'+tarih+'%20(tablo)',satirlar:satirlar});alert(satirlar.length+'%20sat%C4%B1r%20panele%20g%C3%B6nderildi.%20Sayfada%20filtre%20veya%20sayfalama%20varsa%20yaln%C4%B1zca%20listelenen%20sat%C4%B1rlar%20gider.');})();" onclick="alert('Bu düğmeye burada tıklama. Yer imleri çubuğuna sürükle.');return false">Panele aktar</a><br>Yer imleri çubuğu görünmüyorsa Mac’te <b>Cmd + Shift + B</b>, Windows’ta <b>Ctrl + Shift + B</b>.</li>
+      <li>Burada <b>SmartWork’ten çek</b>’e bas. SmartWork yeni sekmede açılır; gerekirse giriş yap.</li>
+      <li>Liste açılınca yer imleri çubuğundaki <b>Panele aktar</b>’a bas. Veri bu sayfaya gelir ve kaydedilir.</li>
+    </ol>
+  </details>
+  <div id="swDurum" class="yukle" hidden></div>
+</div>
 </div>
 
 <div class="card">
   <div class="row">
     <span class="lbl">📅 Tarih Aralığı</span>
     <input type="date" id="sd" onchange="build()"/>
-    <span style="color:#8A8474">—</span>
+    <span style="color:#5b6880">—</span>
     <input type="date" id="ed" onchange="build()"/>
     <button class="btn-y" onclick="build()">Filtrele</button>
     <button class="btn-g" onclick="clearD()">Tümü</button>
@@ -282,6 +297,31 @@ function loadCiro(inp){
   });
 }
 
+// ── SmartWork'ten çekme (yalnızca yönetici) ─────────────────────────
+let YONETICI=false;
+const SW_ADRES={crm:"https://panel.smartwork.net.tr/crm/ongorusmelistesi",ciro:"https://panel.smartwork.net.tr/raporlar/toplamlar"};
+function swCek(tip){
+  if(!YONETICI)return;
+  const w=window.open(SW_ADRES[tip],"sw_"+tip);
+  const d=document.getElementById("swDurum");d.hidden=false;
+  d.textContent=w?`SmartWork açıldı. Liste görününce yer imleri çubuğundaki “Panele aktar”a bas.`:"Açılır pencere engellendi. Tarayıcının bu siteye açılır pencere izni vermesi gerekiyor.";
+}
+window.addEventListener("message",e=>{
+  if(e.origin!=="https://panel.smartwork.net.tr"||!YONETICI)return;
+  const m=e.data||{};if(m.kaynak!=="smartwork"||!["crm","ciro"].includes(m.tip))return;
+  const el=document.getElementById(m.tip+"FN"),d=document.getElementById("swDurum");
+  try{
+    let rows;
+    if(m.dosya){const wb=XLSX.read(m.dosya,{type:"array",cellDates:true});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:"",raw:false})}
+    else if(Array.isArray(m.satirlar))rows=m.satirlar;
+    if(!rows||!rows.length)throw new Error("Boş veri geldi.");
+    if(m.tip==="crm")CRM=rows;else CIRO=rows;
+    el.textContent=`SmartWork ✅ (${rows.length} satır)`;
+    saveToFB(m.tip,rows,m.ad||("SmartWork "+m.tip));build();
+    d.hidden=false;d.textContent=`${m.tip==="crm"?"CRM":"Ciro"} verisi SmartWork’ten alındı ve kaydedildi (${rows.length} satır).`;
+  }catch(er){d.hidden=false;d.style.color="#c4262e";d.textContent="SmartWork verisi okunamadı: "+er.message}
+});
+
 // ── Firebase kaydet ───────────────────────────────────────────────────
 function saveToFB(type, rows, fname){
   const chunks = [];
@@ -455,18 +495,18 @@ function buildRandevu(sd, ed){
     if(!arr.length) return '<div class="rdv-empty">Veri yok</div>';
     let tot={toplam:0,olumlu:0,olumsuz:0,sonra:0,diger:0}, rows="";
     for(const [name,d] of arr){
-      rows += `<tr><td>${esc(name)}${showSube&&d.sube?`<span style="color:#8A8474;font-size:.6rem;font-weight:400;margin-left:4px">${esc(d.sube)}</span>`:""}</td>`
-        +`<td style="color:#FFE000;font-weight:800">${d.toplam}</td>`
-        +`<td style="color:#4ADE80">${d.olumlu||"—"}</td>`
-        +`<td style="color:#e74c3c">${d.olumsuz||"—"}</td>`
-        +`<td style="color:#F5C800">${d.sonra||"—"}</td>`
-        +`<td style="color:#8A8474">${d.diger||"—"}</td></tr>`;
+      rows += `<tr><td>${esc(name)}${showSube&&d.sube?`<span style="color:#5b6880;font-size:.6rem;font-weight:400;margin-left:4px">${esc(d.sube)}</span>`:""}</td>`
+        +`<td style="color:#2f68c4;font-weight:800">${d.toplam}</td>`
+        +`<td style="color:#1f7a45">${d.olumlu||"—"}</td>`
+        +`<td style="color:#c4262e">${d.olumsuz||"—"}</td>`
+        +`<td style="color:#9a5b00">${d.sonra||"—"}</td>`
+        +`<td style="color:#5b6880">${d.diger||"—"}</td></tr>`;
       tot.toplam+=d.toplam; tot.olumlu+=d.olumlu; tot.olumsuz+=d.olumsuz; tot.sonra+=d.sonra; tot.diger+=d.diger;
     }
     return `<div class="rdv-tbl-wrap"><table>`
-      +`<thead><tr><th style="text-align:left;color:#C9A000">${title}</th><th style="color:#FFE000">Randevu</th><th style="color:#4ADE80">Olumlu</th><th style="color:#e74c3c">Olumsuz</th><th style="color:#F5C800">S.Ara</th><th style="color:#8A8474">Diğer</th></tr></thead>`
+      +`<thead><tr><th style="text-align:left;color:#5b6880">${title}</th><th style="color:#2f68c4">Randevu</th><th style="color:#1f7a45">Olumlu</th><th style="color:#c4262e">Olumsuz</th><th style="color:#9a5b00">S.Ara</th><th style="color:#5b6880">Diğer</th></tr></thead>`
       +`<tbody>${rows}</tbody>`
-      +`<tfoot><tr><td>TOPLAM</td><td style="color:#FFE000">${tot.toplam}</td><td style="color:#4ADE80">${tot.olumlu||"—"}</td><td style="color:#e74c3c">${tot.olumsuz||"—"}</td><td style="color:#F5C800">${tot.sonra||"—"}</td><td style="color:#8A8474">${tot.diger||"—"}</td></tr></tfoot>`
+      +`<tfoot><tr><td>TOPLAM</td><td style="color:#2f68c4">${tot.toplam}</td><td style="color:#1f7a45">${tot.olumlu||"—"}</td><td style="color:#c4262e">${tot.olumsuz||"—"}</td><td style="color:#9a5b00">${tot.sonra||"—"}</td><td style="color:#5b6880">${tot.diger||"—"}</td></tr></tfoot>`
       +`</table></div>`;
   };
 
@@ -479,7 +519,7 @@ function buildRandevu(sd, ed){
       ? `<div class="rdv-empty">📭 ${display} tarihine ait randevu kaydı yok.</div>`
       : `<div class="rdv-grid">${renderRdvTable("🏢 Şube",subeMap,false)}${renderRdvTable("👤 Personel",persMap,true)}</div>`;
     return `<div class="card rdv-section" style="border-left:3px solid ${accentColor}">`
-      +`<div class="sec-title">${emoji} ${label}<span class="rdv-badge" style="background:${accentColor};color:#000">${total}</span><span class="rdv-date-lbl">${display}</span></div>`
+      +`<div class="sec-title">${emoji} ${label}<span class="rdv-badge" style="background:${accentColor};color:#fff">${total}</span><span class="rdv-date-lbl">${display}</span></div>`
       +inner+`</div>`;
   };
 
@@ -489,7 +529,7 @@ function buildRandevu(sd, ed){
     const rows = filteredCRM.filter(r => parseDateCRM(r[CRDV])===targetDate);
     if(!rows.length){
       return `<div class="card rdvlist-section" style="border-left:3px solid ${accentColor}">`
-        +`<div class="sec-title">${emoji} ${label}<span class="rdv-badge" style="background:${accentColor};color:#000">0</span><span class="rdv-date-lbl">${display}</span></div>`
+        +`<div class="sec-title">${emoji} ${label}<span class="rdv-badge" style="background:${accentColor};color:#fff">0</span><span class="rdv-date-lbl">${display}</span></div>`
         +`<div class="rdvlist-empty">📭 Bu tarihe ait randevu yok.</div></div>`;
     }
     const subeGroups = {};
@@ -512,8 +552,8 @@ function buildRandevu(sd, ed){
       items.forEach((itm,ii) => {
         itemHtml += `<div class="rdvlist-item">`
           +`<div class="rdvlist-num">${ii+1}</div>`
-          +`<div class="rdvlist-info"><div class="rdvlist-name">${itm.ad||'<span style="color:#8A8474">—</span>'}</div>`
-          +(itm.tel?`<div class="rdvlist-phone">📞 ${esc(itm.tel)}</div>`:`<div class="rdvlist-phone" style="color:#8A8474">Telefon yok</div>`)
+          +`<div class="rdvlist-info"><div class="rdvlist-name">${itm.ad||'<span style="color:#5b6880">—</span>'}</div>`
+          +(itm.tel?`<div class="rdvlist-phone">📞 ${esc(itm.tel)}</div>`:`<div class="rdvlist-phone" style="color:#5b6880">Telefon yok</div>`)
           +`</div>`
           +(itm.saat?`<div class="rdvlist-time">⏰ ${itm.saat}</div>`:`<div class="rdvlist-notime">—</div>`)
           +`</div>`;
@@ -521,12 +561,12 @@ function buildRandevu(sd, ed){
       panels += `<div class="rdvlist-panel${si===0?" active":""}" id="${uid}_${si}">${itemHtml}</div>`;
     });
     return `<div class="card rdvlist-section" style="border-left:3px solid ${accentColor}">`
-      +`<div class="sec-title">${emoji} ${label}<span class="rdv-badge" style="background:${accentColor};color:#000">${rows.length}</span><span class="rdv-date-lbl">${display}</span></div>`
+      +`<div class="sec-title">${emoji} ${label}<span class="rdv-badge" style="background:${accentColor};color:#fff">${rows.length}</span><span class="rdv-date-lbl">${display}</span></div>`
       +`<div class="rdvlist-sube-tabs">${tabs}</div><div id="${uid}">${panels}</div></div>`;
   };
 
   container.innerHTML =
-    renderBlock("Yarınki Randevular","📅","#FFE000",1);
+    renderBlock("Yarınki Randevular","📅","#2f68c4",1);
 }
 
 // ── Ana build ─────────────────────────────────────────────────────────
@@ -591,7 +631,7 @@ function build(){
   dbg.style.display = "block";
   dbg.innerHTML = `🔍 CRM: ${kFilt.length}/${(CRM||[]).length} | Ciro: ${cFilt.length}/${(CIRO||[]).length} | ${sd||"başlangıç"} → ${ed||"bugün"}<br>`
     + `Ciro sütun: "${CDATE2}" | Örnek: ${ciroSample}<br>`
-    + `<span style="color:#666;font-size:.58rem">Ciro sütunlar: ${ciroKeys.slice(0,10).join(", ")}</span>`;
+    + `<span style="color:#5b6880;font-size:.58rem">Ciro sütunlar: ${ciroKeys.slice(0,10).join(", ")}</span>`;
 
   if(!kFilt.length && !cFilt.length){
     document.getElementById("report").innerHTML = '<div class="loading">Seçili tarih aralığında veri yok.</div>';
@@ -668,30 +708,30 @@ function renderTable(title, map){
   if(!arr.length) return "";
 
   const C = {
-    teklif:"#a78bfa", kayit:"#4ADE80", rdv:"#F5C800", kyt:"#4ADE80",
-    kc:"#a78bfa", tc:"#e67e22", ciro:"#e74c3c", tah:"#4ADE80", kur:"#F5C800"
+    teklif:"#6d4fc2", kayit:"#1f7a45", rdv:"#9a5b00", kyt:"#1f7a45",
+    kc:"#6d4fc2", tc:"#e67e22", ciro:"#c4262e", tah:"#1f7a45", kur:"#9a5b00"
   };
 
   const theadHtml = `<thead class="ph"><tr>
-    <th style="text-align:left;color:#C9A000">İsim</th>
+    <th style="text-align:left;color:#5b6880">İsim</th>
     <th>T.Data</th>
     <th style="color:${C.teklif}">Teklif</th>
     <th style="color:${C.kayit}">Kayıt</th>
     <th style="color:${C.kur}">Kur</th>
-    <th style="color:#FFE000" title="Yarınki randevu">Rdv↑</th>
+    <th style="color:#2f68c4" title="Yarınki randevu">Rdv↑</th>
     <th style="color:${C.rdv}">Rdv%</th>
     <th style="color:${C.kyt}">Kyt%</th>
     <th style="color:${C.kc}">Kayıt Ciro</th>
     <th style="color:${C.tc}">Top.Teklif Ciro</th>
     <th style="color:${C.ciro}">Ciro%</th>
     <th style="color:${C.tah}">Tahsilat</th>
-    <th style="color:#4ADE80">Olumlu</th>
-    <th style="color:#e74c3c">Olumsuz</th>
-    <th style="color:#F5C800">S.Ara</th>
-    <th style="color:#8A8474">Alksz</th>
-    <th style="color:#4ADE80">🟢</th>
-    <th style="color:#F5C800">🟡</th>
-    <th style="color:#e74c3c">🔴</th>
+    <th style="color:#1f7a45">Olumlu</th>
+    <th style="color:#c4262e">Olumsuz</th>
+    <th style="color:#9a5b00">S.Ara</th>
+    <th style="color:#5b6880">Alksz</th>
+    <th style="color:#1f7a45">🟢</th>
+    <th style="color:#9a5b00">🟡</th>
+    <th style="color:#c4262e">🔴</th>
   </tr></thead>`;
 
   let tot = {td:0,ts:0,ks:0,kc:0,tc:0,tah:0,kur:0,rdv:0,
@@ -704,25 +744,25 @@ function renderTable(title, map){
     const rdvVal= d.rdv ||0;
 
     const mainRow = `<tr class="pm">
-      <td style="color:#FFE000">${esc(name)}</td>
-      <td style="color:#F0ECD8">${td}</td>
+      <td style="color:#2f68c4">${esc(name)}</td>
+      <td style="color:#26324a">${td}</td>
       <td style="color:${C.teklif}">${tsTot}</td>
       <td style="color:${C.kayit}">${d.ks}</td>
       <td style="color:${C.kur}">${d.kur}</td>
-      <td style="color:#FFE000;font-weight:${rdvVal>0?"800":"400"}">${rdvVal||"—"}</td>
+      <td style="color:#2f68c4;font-weight:${rdvVal>0?"800":"400"}">${rdvVal||"—"}</td>
       <td style="color:${C.rdv}">${pct(tsTot,td)}</td>
       <td style="color:${C.kyt}">${pct(d.ks,tsTot)}</td>
       <td style="color:${C.kc}">${tl(d.kc)}</td>
       <td style="color:${C.tc}">${tl(d.tc+d.kc)}</td>
       <td style="color:${C.ciro}">${pct(d.kc,d.tc+d.kc)}</td>
       <td style="color:${C.tah}">${tl(d.tahsilat)}</td>
-      <td style="color:#4ADE80">${d.olumlu}</td>
-      <td style="color:#e74c3c">${d.olumsuz}</td>
-      <td style="color:#F5C800">${d.sonra}</td>
-      <td style="color:#8A8474">${d.alakasiz}</td>
-      <td style="color:#4ADE80">${d.pot_y}</td>
-      <td style="color:#F5C800">${d.pot_o}</td>
-      <td style="color:#e74c3c">${d.pot_d}</td>
+      <td style="color:#1f7a45">${d.olumlu}</td>
+      <td style="color:#c4262e">${d.olumsuz}</td>
+      <td style="color:#9a5b00">${d.sonra}</td>
+      <td style="color:#5b6880">${d.alakasiz}</td>
+      <td style="color:#1f7a45">${d.pot_y}</td>
+      <td style="color:#9a5b00">${d.pot_o}</td>
+      <td style="color:#c4262e">${d.pot_d}</td>
     </tr>`;
 
     let refRows = "";
@@ -742,13 +782,13 @@ function renderTable(title, map){
         <td style="color:${C.tc}">${tl(rd.tc+rd.kc)}</td>
         <td style="color:${C.ciro}">${pct(rd.kc,rd.tc+rd.kc)}</td>
         <td style="color:${C.tah}">${tl(rd.tahsilat)}</td>
-        <td style="color:#4ADE80">${rd.olumlu||"—"}</td>
-        <td style="color:#e74c3c">${rd.olumsuz||"—"}</td>
-        <td style="color:#F5C800">${rd.sonra||"—"}</td>
-        <td style="color:#8A8474">${rd.alakasiz||"—"}</td>
-        <td style="color:#4ADE80">${rd.pot_y||"—"}</td>
-        <td style="color:#F5C800">${rd.pot_o||"—"}</td>
-        <td style="color:#e74c3c">${rd.pot_d||"—"}</td>
+        <td style="color:#1f7a45">${rd.olumlu||"—"}</td>
+        <td style="color:#c4262e">${rd.olumsuz||"—"}</td>
+        <td style="color:#9a5b00">${rd.sonra||"—"}</td>
+        <td style="color:#5b6880">${rd.alakasiz||"—"}</td>
+        <td style="color:#1f7a45">${rd.pot_y||"—"}</td>
+        <td style="color:#9a5b00">${rd.pot_o||"—"}</td>
+        <td style="color:#c4262e">${rd.pot_d||"—"}</td>
       </tr>`;
     }
 
@@ -761,27 +801,27 @@ function renderTable(title, map){
   }
 
   const totTs=tot.ts+tot.ks, totTc=tot.tc+tot.kc;
-  const totRow = `<div class="pers-card" style="border-color:rgba(255,224,0,.3)">
-    <table><tbody><tr class="pm" style="background:rgba(255,224,0,.06)">
-      <td style="color:#F5C800">TOPLAM</td>
-      <td style="color:#F0ECD8">${tot.td}</td>
+  const totRow = `<div class="pers-card" style="border-color:rgba(47,104,196,.3)">
+    <table><tbody><tr class="pm" style="background:rgba(47,104,196,.06)">
+      <td style="color:#9a5b00">TOPLAM</td>
+      <td style="color:#26324a">${tot.td}</td>
       <td style="color:${C.teklif}">${totTs}</td>
       <td style="color:${C.kayit}">${tot.ks}</td>
       <td style="color:${C.kur}">${tot.kur}</td>
-      <td style="color:#FFE000">${tot.rdv||"—"}</td>
+      <td style="color:#2f68c4">${tot.rdv||"—"}</td>
       <td style="color:${C.rdv}">${pct(totTs,tot.td)}</td>
       <td style="color:${C.kyt}">${pct(tot.ks,totTs)}</td>
       <td style="color:${C.kc}">${tl(tot.kc)}</td>
       <td style="color:${C.tc}">${tl(totTc)}</td>
       <td style="color:${C.ciro}">${pct(tot.kc,totTc)}</td>
       <td style="color:${C.tah}">${tl(tot.tah)}</td>
-      <td style="color:#4ADE80">${tot.olumlu}</td>
-      <td style="color:#e74c3c">${tot.olumsuz}</td>
-      <td style="color:#F5C800">${tot.sonra}</td>
-      <td style="color:#8A8474">${tot.alakasiz}</td>
-      <td style="color:#4ADE80">${tot.pot_y}</td>
-      <td style="color:#F5C800">${tot.pot_o}</td>
-      <td style="color:#e74c3c">${tot.pot_d}</td>
+      <td style="color:#1f7a45">${tot.olumlu}</td>
+      <td style="color:#c4262e">${tot.olumsuz}</td>
+      <td style="color:#9a5b00">${tot.sonra}</td>
+      <td style="color:#5b6880">${tot.alakasiz}</td>
+      <td style="color:#1f7a45">${tot.pot_y}</td>
+      <td style="color:#9a5b00">${tot.pot_o}</td>
+      <td style="color:#c4262e">${tot.pot_d}</td>
     </tr></tbody></table>
   </div>`;
 
@@ -800,8 +840,8 @@ function clearD(){
   const t = new Date();
   document.getElementById("sd").value = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-01`;
   document.getElementById("ed").value = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
-  // Excel yükleme yalnızca yöneticide; diğer kullanıcılar kayıtlı veriyi görür
-  Panel.hazir.then(b=>{if(b.admin)document.querySelectorAll(".yukle").forEach(x=>x.hidden=false);loadFromFB();});
+  // Excel yükleme ve SmartWork aktarımı yalnızca yöneticide; diğer kullanıcılar kayıtlı veriyi görür
+  Panel.hazir.then(b=>{YONETICI=!!b.admin;if(b.admin)document.querySelectorAll(".yukle").forEach(x=>x.hidden=false);loadFromFB();});
 })();
 </script>
 </body>
