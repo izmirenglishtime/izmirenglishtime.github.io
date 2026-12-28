@@ -49,6 +49,11 @@ label.alan input,label.alan select,label.alan textarea{display:block;width:100%;
 #sekmeler button:hover{background:var(--bg)}
 #sekmeler small{float:right;color:var(--muted);font-size:12px;line-height:22px}
 #sekmeler button[aria-current=page]{background:#e3ecfa;color:#1f4f9f;font-weight:600}
+#sekmeler .ok{float:right;color:var(--muted);transition:transform .15s}
+#sekmeler .acik>.ok{transform:rotate(90deg)}
+#sekmeler .altmenu button{padding:6px 10px 6px 26px;font-size:14px;color:var(--muted)}
+#sekmeler .altmenu button[aria-current=page]{background:none;color:#1f4f9f;font-weight:600;box-shadow:inset 3px 0 0 #2f68c4}
+#sekmeler .rozet{float:right;background:#c4262e;color:#fff;border-radius:10px;font-size:11px;padding:0 7px;line-height:18px;margin-top:2px}
 .kim{border-top:1px solid var(--line);padding:12px 18px;font-size:14px}
 .kim b{display:block;overflow-wrap:anywhere}
 .kim button{background:none;border:0;color:#1f4f9f;padding:4px 0;margin-right:14px;text-decoration:underline;font-size:13px}
@@ -143,6 +148,13 @@ const MODULLER=[
   {id:'basvuru',ad:'Başvurular',     grup:'Satış',   acik:'Meta ve Google reklamlarından gelen kişiler'},
   {id:'seviye', ad:'Seviye Tespit',  grup:'Satış',   dosya:'seviye.html', acik:'Sınav, puanlama ve yazdırılabilir sonuç'},
   {id:'fiyat',  ad:'Fiyatlar',       grup:'Satış',   dosya:'fiyat.html',  acik:'Güncel fiyatlar ve banka taksitleri'},
+  {id:'iletisim',ad:'İletişim Takip', grup:'Satış',   dosya:'iletisim-takip.html', acik:'Aranacak kişiler, notlar ve takip', alt:[
+    {id:'list',ad:'Kişiler',sec:'nav button[data-tab="list"]'},{id:'fu',ad:'Takip Listesi',sec:'nav button[data-tab="fu"]',rozet:'#fuCnt'},
+    {id:'imp',ad:'Excel’den Yükle',sec:'nav button[data-tab="imp"]'},{id:'set',ad:'Yedek ve Ayarlar',sec:'nav button[data-tab="set"]'}]},
+  {id:'bursluluk',ad:'Bursluluk Sınavı',grup:'Satış', dosya:'bursluluk-yonetim.html', acik:'Başvurular, sınav tarihleri ve giriş belgesi', alt:[
+    {id:'basvuru',ad:'Başvurular',sec:'nav button[data-t="basvuru"]'},{id:'sinav',ad:'Sınav Tarihleri',sec:'nav button[data-t="sinav"]'},
+    {id:'okul',ad:'Okul Listesi',sec:'nav button[data-t="okul"]'},{id:'wa',ad:'WhatsApp Mesajı',sec:'nav button[data-t="wa"]'},
+    {id:'belge',ad:'Sınav Giriş Belgesi',sec:'nav button[data-t="belge"]'}]},
   {id:'ozet',   ad:'Özet Rapor',     grup:'Raporlar',dosya:'ozet.html', acik:'Randevu, teklif, kayıt ve ciro'},
   {id:'gunluk', ad:'Günlük Rapor',   grup:'Raporlar',acik:'SmartWork öğrenci ve CRM özeti'},
   {id:'reklam', ad:'Reklam Asistanı',grup:'Raporlar',acik:'Kampanya sonuçları ve öneriler'}
@@ -189,7 +201,7 @@ auth.onAuthStateChanged(u=>{
   if(!u){modulleriKapat();if($('pencere').open)$('pencere').close();ekran('giris');return}
   if(u.email===ADMIN){
     ben={ad:'Yönetici',rol:'admin',moduller:MODULLER.map(m=>m.id),eposta:u.email};
-    abonelikler.push(KUL.onSnapshot(s=>{kullanicilar=s.docs.map(d=>({eposta:d.id,...d.data()})).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));kullaniciCiz()},
+    abonelikler.push(KUL.onSnapshot(s=>{kullanicilar=s.docs.map(d=>({eposta:d.id,...d.data()})).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));kullaniciCiz();ekipEsitle()},
       e=>{$('kListe').innerHTML=`<tr><td colspan="6">${esc(hataYaz(e))}</td></tr>`}));
     panelAc(no);return;
   }
@@ -212,7 +224,8 @@ function panelAc(no){
   document.querySelectorAll('#cerceveler iframe').forEach(f=>{const m=MODULLER.find(x=>x.id===f.dataset.modul);if(!izinli(m))f.remove()});
   $('kimAd').textContent=ben.ad;$('selam').textContent='Hoş geldin, '+ben.ad.split(' ')[0];
   const L=MODULLER.filter(izinli);let h='<button data-git="ana">Ana sayfa</button>';
-  [...new Set(L.map(m=>m.grup))].forEach(g=>{h+=`<h2>${esc(g)}</h2>`+L.filter(m=>m.grup===g).map(m=>`<button data-git="${m.id}">${esc(m.ad)}${m.dosya?'':'<small>Hazırlanıyor</small>'}</button>`).join('')});
+  [...new Set(L.map(m=>m.grup))].forEach(g=>{h+=`<h2>${esc(g)}</h2>`+L.filter(m=>m.grup===g).map(m=>m.alt?`<button data-git="${m.id}" class="grupbas">${esc(m.ad)}<span class="ok" aria-hidden="true">▸</span></button><div class="altmenu" data-alt="${m.id}" hidden>${m.alt.map(a=>`<button data-git="${m.id}/${a.id}">${esc(a.ad)}<span class="rozet" data-rozet="${m.id}/${a.id}" hidden></span></button>`).join('')}</div>`
+      :`<button data-git="${m.id}">${esc(m.ad)}${m.dosya?'':'<small>Hazırlanıyor</small>'}</button>`).join('')});
   if(ben.rol==='admin')h+='<h2>Yönetim</h2><button data-git="kullanicilar">Kullanıcılar</button>';
   $('sekmeler').innerHTML=h;
   $('kartlar').innerHTML=L.map(m=>`<button data-git="${m.id}"><b>${esc(m.ad)}</b><span>${esc(m.acik)}</span></button>`).join('')||'<p>Hesabın hazır. Yeni bölümler açıldıkça burada görünecek.</p>';
@@ -222,10 +235,10 @@ function panelAc(no){
 }
 function adrestenGit(){
   if(!ben)return;
-  const h=decodeURIComponent(location.hash.slice(1)),m=MODULLER.find(x=>x.id===h);
-  goster(m?m.id:h||'ana');
+  const h=decodeURIComponent(location.hash.slice(1)),[mid,aid]=h.split('/'),m=MODULLER.find(x=>x.id===mid);
+  goster(m?m.id:h||'ana',m?aid:null);
 }
-function goster(id){
+function goster(id,altId){
   const m=MODULLER.find(x=>x.id===id);
   if(m?!izinli(m):!(id==='kullanicilar'&&ben.rol==='admin'))id='ana';
   aktif=id;const mod=MODULLER.find(x=>x.id===id);
@@ -234,13 +247,40 @@ function goster(id){
   if(mod&&mod.dosya){
     const k=mod.id;let f=document.querySelector(`#cerceveler iframe[data-k="${k}"]`);
     if(f&&f.dataset.modul!==mod.id){f.remove();f=null}
-    if(!f){f=document.createElement('iframe');f.dataset.k=k;f.dataset.modul=mod.id;f.title=mod.ad;f.allow='clipboard-write';f.src=mod.dosya;$('cerceveler').append(f)}
+    if(!f){f=document.createElement('iframe');f.dataset.k=k;f.dataset.modul=mod.id;f.title=mod.ad;f.allow='clipboard-write';f.src=mod.dosya;
+      if(mod.alt)f.addEventListener('load',()=>altBagla(f,mod));$('cerceveler').append(f)}
     document.querySelectorAll('#cerceveler iframe').forEach(x=>x.hidden=x!==f);
+    if(mod.alt&&altId){f.dataset.istenen=altId;if(f.dataset.hazir)altAc(f,mod)}
   }
-  document.querySelectorAll('#sekmeler button').forEach(b=>b.dataset.git===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  document.querySelectorAll('#sekmeler .altmenu').forEach(d=>{const a=d.dataset.alt===id;d.hidden=!a;d.previousElementSibling.classList.toggle('acik',a);if(!a)d.querySelectorAll('[aria-current]').forEach(b=>b.removeAttribute('aria-current'))});
+  document.querySelectorAll('#sekmeler button:not(.altmenu button)').forEach(b=>b.dataset.git===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  const fa=mod&&mod.alt&&document.querySelector(`#cerceveler iframe[data-k="${mod.id}"]`);if(fa&&fa._esitle)fa._esitle();
   const ad=mod?mod.ad:id==='kullanicilar'?'Kullanıcılar':'Ana sayfa';
   $('ustAd').textContent=ad;document.title=ad+' | İzmir Englishtime Panel';
   menuAc(false);
+}
+/* Alt menülü modüller: modülün kendi sekme çubuğu gizlenir, sekmeler sol menüden açılır. */
+function altBagla(f,mod){
+  let d;try{d=f.contentDocument}catch(e){return}if(!d||!d.body)return;
+  const st=d.createElement('style');st.textContent='nav{display:none!important}';d.head.appendChild(st);
+  f.dataset.hazir='1';
+  const esitle=()=>{
+    if(aktif!==mod.id)return;
+    mod.alt.forEach(a=>{
+      const el=d.querySelector(a.sec),b=document.querySelector(`#sekmeler [data-git="${mod.id}/${a.id}"]`);
+      if(b){el&&el.classList.contains('on')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}
+      if(a.rozet){const r=d.querySelector(a.rozet),z=document.querySelector(`[data-rozet="${mod.id}/${a.id}"]`);
+        if(z){const t=r&&r.style.display!=='none'?r.textContent.trim():'';z.textContent=t;z.hidden=!t}}
+    });
+  };
+  f._esitle=esitle;
+  new MutationObserver(esitle).observe(d.body,{subtree:true,attributes:true,attributeFilter:['class','style'],childList:true,characterData:true});
+  altAc(f,mod);esitle();
+}
+function altAc(f,mod){
+  const a=mod.alt.find(x=>x.id===f.dataset.istenen);delete f.dataset.istenen;
+  if(a){try{const el=f.contentDocument.querySelector(a.sec);if(el)el.click()}catch(e){}}
+  if(f._esitle)f._esitle();
 }
 function menuAc(a){$('menu').classList.toggle('acik',a);$('menuBtn').setAttribute('aria-expanded',a)}
 $('menuBtn').onclick=()=>menuAc(!$('menu').classList.contains('acik'));
@@ -291,6 +331,16 @@ function sifrePenceresi(zorunlu){
 }
 
 /* ============ KULLANICI YÖNETİMİ ============ */
+/* İletişim Takip kendi ekip listesini (iletisim_ekip) kullanır. Liste, İletişim Takip yetkisi olan
+   aktif kullanıcılarla otomatik eşitlenir; yönetici paneli açtığında ve kullanıcılar değiştiğinde çalışır. */
+let ekipZaman;
+function ekipEsitle(){clearTimeout(ekipZaman);ekipZaman=setTimeout(async()=>{try{
+  const E=db.collection('iletisim_ekip'),s=await E.get(),mevcut=new Map(s.docs.map(d=>[d.id,d.data()])),b=db.batch();let n=0;
+  const ist=new Map(kullanicilar.filter(k=>k.aktif&&(k.moduller||[]).includes('iletisim')).map(k=>[k.eposta,k.ad]));
+  ist.forEach((ad,id)=>{const o=mevcut.get(id);if(!o||o.ad!==ad||o.rol!=='danisman'){b.set(E.doc(id),{ad,rol:'danisman',t:Date.now()});n++}});
+  mevcut.forEach((v,id)=>{if(id!==ADMIN&&!ist.has(id)){b.delete(E.doc(id));n++}});
+  if(n)await b.commit();
+}catch(e){console.warn('İletişim ekibi eşitlenemedi',e)}},800)}
 const tarih=t=>t&&t.toDate?t.toDate().toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Henüz girmedi';
 function kullaniciCiz(){
   const q=sade($('kAra').value);

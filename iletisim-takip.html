@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<script>/* Panel dışında açılırsa panele yönlendir */if(window.top===window.self)location.replace('./#iletisim');</script>
+<script src="ayar.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>İletişim & Müşteri Takip</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script>if(!window.XLSX){document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>')}</script>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--line:#e3e7ee;--txt:#1e293b;--mut:#64748b;--pri:#1d4ed8;--pri2:#e8efff;--red:#dc2626;--grn:#16a34a;--amb:#d97706}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+header{background:#0f172a;color:#fff;padding:12px 20px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+header h1{font-size:17px;margin:0;font-weight:650}
+nav{display:flex;gap:4px}
+nav button{background:transparent;border:0;color:#cbd5e1;padding:7px 12px;border-radius:7px;cursor:pointer;font-size:14px}
+nav button.on{background:#1e293b;color:#fff}
+nav .cnt{background:var(--red);color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:4px}
+main{padding:16px 20px;max-width:1500px;margin:0 auto}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,select,textarea{font:inherit;border:1px solid #cfd6e2;border-radius:7px;padding:6px 9px;background:#fff;color:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid #93b4ff;border-color:#93b4ff}
+textarea{width:100%;resize:vertical;min-height:64px}
+.btn{border:1px solid #cfd6e2;background:#fff;border-radius:7px;padding:6px 12px;cursor:pointer;font:inherit;white-space:nowrap;color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.btn:hover{background:#f1f5f9}
+.btn.p{background:var(--pri);border-color:var(--pri);color:#fff}.btn.p:hover{background:#1e40af}
+.btn.d{color:var(--red);border-color:#f3c4c4}.btn.d:hover{background:#fef2f2}
+.btn.s{padding:3px 8px;font-size:12.5px}
+.btn.g{background:#ecfdf3;border-color:#bbe5c9;color:#166534}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:4px 11px;cursor:pointer;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.chip b{font-weight:650}.chip.on{background:var(--pri2);border-color:#9db7f5}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+table{width:100%;border-collapse:collapse;background:#fff}
+th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.03em;color:var(--mut);background:#f8fafc;position:sticky;top:0;cursor:pointer;user-select:none;z-index:2}
+tbody tr{cursor:pointer}tbody tr:hover{background:#f8fbff}
+tr.sel{background:#eef4ff}
+.tblwrap{border:1px solid var(--line);border-radius:10px;overflow:auto;background:#fff;max-height:calc(100vh - 290px);min-height:240px}
+.maptbl-wrap{max-height:none}
+.nm{font-weight:600}.sub{color:var(--mut);font-size:12px}
+.badge{display:inline-block;padding:2px 9px;border-radius:12px;font-size:12px;font-weight:600;color:#fff;white-space:nowrap}
+.ph{display:inline-flex;align-items:center;gap:3px;border-radius:6px;padding:1px 6px;font-size:12px;margin:1px 3px 1px 0;border:1px solid #d6dde8;background:#f8fafc;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ph i{font-style:normal;font-weight:700;color:var(--mut);font-size:10.5px}
+.ph.ulasilamadi{background:#fff7ed;border-color:#fdd8a8}.ph.kapali{background:#f1f5f9;color:#94a3b8;text-decoration:line-through}
+.ph.yanlis{background:#fef2f2;border-color:#f8c4c4;color:#b91c1c;text-decoration:line-through}
+.warn{color:var(--amb)}.late{color:var(--red);font-weight:650}.today{color:var(--pri);font-weight:650}
+.pager{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 2px;flex-wrap:wrap}
+.muted{color:var(--mut)}
+#bulk{display:none;background:#0f172a;color:#fff;border-radius:10px;padding:8px 12px;margin-bottom:10px}
+#bulk.on{display:flex}
+#bulk .btn{background:#1e293b;color:#fff;border-color:#334155}
+/* drawer */
+#ov{position:fixed;inset:0;background:rgba(15,23,42,.35);display:none;z-index:40}
+#drawer{position:fixed;top:0;right:0;height:100vh;width:min(640px,100vw);background:#fff;z-index:41;transform:translateX(105%);transition:transform .18s;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.15)}
+#drawer.on{transform:none}#ov.on{display:block}
+.dh{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.dh h2{margin:0;font-size:18px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.db{overflow:auto;padding:14px 18px;flex:1}
+.sec{margin-bottom:18px}.sec h3{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.grid label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+.grid input{width:100%}
+.prow{border:1px solid var(--line);border-radius:9px;padding:8px 10px;margin-bottom:7px}
+.prow .top{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.prow input.num{width:140px;font-variant-numeric:tabular-nums}
+.note{border-left:3px solid #c7d2fe;padding:6px 10px;margin-bottom:9px;background:#fafbff;border-radius:0 7px 7px 0}
+.note .meta{font-size:12px;color:var(--mut);display:flex;justify-content:space-between;gap:6px}
+.note .txt{white-space:pre-wrap;margin-top:3px}
+.nf{background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:10px}
+.nf .row>*{flex:1;min-width:120px}
+.qd{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+/* import */
+.drop{border:2px dashed #b8c4d8;border-radius:12px;padding:26px;text-align:center;background:#fafcff;cursor:pointer}
+.drop.hv{background:var(--pri2);border-color:var(--pri)}
+.maptbl td,.maptbl th{position:static;font-size:13px}
+.prog{height:10px;background:#e2e8f0;border-radius:6px;overflow:hidden}.prog div{height:100%;background:var(--pri);width:0;transition:width .15s}
+.fu h3{margin:4px 0 8px;font-size:15px}
+.fuitem{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:9px;margin-bottom:6px;background:#fff;cursor:pointer;flex-wrap:wrap}
+.fuitem:hover{border-color:#9db7f5}
+.fuitem .grow{flex:1;min-width:200px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:9px 16px;border-radius:8px;z-index:110;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
+.modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:100;display:flex;align-items:center;justify-content:center}
+.modal{background:#fff;border-radius:12px;padding:18px 20px;width:min(420px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal p{margin:0 0 12px;white-space:pre-wrap}.modal input{width:100%;margin-bottom:12px}
+.modal .row{justify-content:flex-end}
+@keyframes blink{0%,100%{background:#fef08a;border-color:#eab308;box-shadow:0 0 0 0 rgba(234,179,8,.7)}50%{background:#dc2626;color:#fff;border-color:#dc2626;box-shadow:0 0 0 5px rgba(220,38,38,.2)}}
+.blink{animation:blink 1s infinite}.blink i{color:inherit}
+@keyframes blinkb{0%,100%{border-color:#eab308;box-shadow:0 0 0 2px #fde047;background:#fefce8}50%{border-color:#dc2626;box-shadow:0 0 0 4px rgba(220,38,38,.35);background:#fff1f2}}
+.prow.blink{animation:blinkb 1s infinite}
+#alarm{display:none;background:#dc2626;color:#fff;padding:8px 20px;font-weight:600;cursor:pointer;position:sticky;top:57px;z-index:19}
+#alarm.on{display:block;animation:blink 1.2s infinite}
+.dan{display:inline-block;background:#eef2ff;color:#3730a3;border-radius:6px;padding:1px 7px;font-size:12px;white-space:nowrap}
+.pill{font-size:12.5px;padding:4px 10px;border-radius:14px;background:#1e293b;color:#cbd5e1;cursor:pointer;white-space:nowrap}
+.pill.ok{background:#14532d;color:#bbf7d0}.pill.wait{background:#713f12;color:#fde68a}.pill.err{background:#7f1d1d;color:#fecaca}
+#cloudBar{display:none;background:#7f1d1d;color:#fff;padding:8px 20px;font-weight:600;cursor:pointer}#cloudBar.on{display:block}
+#login{position:fixed;inset:0;background:#0f172a;z-index:90;display:none;align-items:center;justify-content:center;padding:20px}
+#login.on{display:flex}
+/* Giriş ve ekip yönetimi panelden yapılır */
+#lgName,#lgPass,#lgBtn,#lgSetup,#meChip,#ekipBox,#clSetup,#clDel{display:none!important}
+.lbox{background:#fff;border-radius:14px;padding:26px 24px;width:min(360px,100%);display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.lbox h2{margin:0 0 6px;font-size:19px;text-align:center}.lbox select,.lbox input{padding:10px 12px;font-size:15px}
+.lbox .btn{justify-content:center;padding:10px;font-size:15px}.lerr{color:var(--red);font-size:13px;min-height:18px;text-align:center}
+@media(max-width:700px){.grid{grid-template-columns:1fr}main{padding:10px}.tblwrap{max-height:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>📇 İletişim & Müşteri Takip</h1>
+  <nav>
+    <button data-tab="list" class="on">Kişiler</button>
+    <button data-tab="fu">Takip Listesi<span class="cnt" id="fuCnt" style="display:none"></span></button>
+    <button data-tab="imp">Excel'den Yükle</button>
+    <button data-tab="set">Yedek & Ayarlar</button>
+  </nav>
+  <div style="flex:1"></div>
+  <span id="cloudPill" class="pill" title="Bulut senkron durumu">💾 Sadece bu tarayıcı</span>
+  <span id="meChip" class="pill" title="Çıkış yapmak için tıklayın" style="display:none"></span>
+  <button class="btn p" id="btnNew">+ Yeni Kişi</button>
+</header>
+<div id="login"><div class="lbox">
+  <h2>📇 İletişim & Müşteri Takip</h2>
+  <select id="lgName"><option value="">Adınızı seçin…</option></select>
+  <input id="lgPass" type="password" placeholder="Şifre" autocomplete="current-password">
+  <button class="btn p" id="lgBtn">Giriş Yap</button>
+  <div class="lerr" id="lgErr">Panel oturumu kontrol ediliyor…</div>
+  <a href="#" id="lgSetup" style="display:none;text-align:center;font-size:13px">İlk kurulum: yönetici (Admin) hesabını oluştur</a>
+</div></div>
+<div id="alarm"></div>
+<datalist id="danList"></datalist>
+
+<main>
+<!-- KİŞİLER -->
+<section class="tab on" id="tab-list">
+  <div class="card">
+    <div class="chips" id="stChips"></div>
+  </div>
+  <div class="card">
+    <div class="row">
+      <input id="q" placeholder="Ara: isim, telefon, il, anne/baba adı, etiket…" style="flex:1;min-width:240px">
+      <select id="fStatus"></select>
+      <select id="fIl"><option value="">Tüm iller</option></select>
+      <select id="fIlce"><option value="">Tüm ilçeler</option></select>
+      <select id="fFu">
+        <option value="">Takip: hepsi</option><option value="gecikmis">Gecikmiş</option><option value="bugun">Bugün</option>
+        <option value="hafta">7 gün içinde</option><option value="var">Tarihi olan</option><option value="yok">Tarihsiz</option>
+      </select>
+      <select id="fSp">
+        <option value="">Veri kontrolü: hepsi</option><option value="ortak">Ortak telefonu olanlar</option><option value="supheli">Şüpheli/geçersiz numara</option>
+        <option value="telsiz">Telefonsuz</option><option value="isimsiz">İsimsiz</option><option value="notsuz">Hiç not girilmemiş</option>
+        <option value="hepsiulasilamadi">Hiçbir numaraya ulaşılamayan</option>
+      </select>
+      <select id="fDan"><option value="">Tüm danışmanlar</option></select>
+      <input id="fTag" placeholder="Etiket / kaynak" style="width:140px">
+      <span class="row" style="gap:4px">Yaş <input type="number" id="fAgeMin" placeholder="min" min="0" max="99" style="width:68px">–<input type="number" id="fAgeMax" placeholder="max" min="0" max="99" style="width:68px"></span>
+      <button class="btn" id="btnReset">Temizle</button>
+    </div>
+  </div>
+  <div id="bulk" class="row">
+    <b id="bulkN"></b>
+    <select id="bulkSt"></select><button class="btn s" id="bulkStGo">Durumu uygula</button>
+    <input id="bulkDan" list="danList" placeholder="danışman" style="width:120px"><button class="btn s" id="bulkDanGo">Danışman ata</button>
+    <input type="date" id="bulkDate"><input type="time" id="bulkTime"><button class="btn s" id="bulkDateGo">Arama zamanı ver</button>
+    <input id="bulkTag" placeholder="etiket" style="width:110px"><button class="btn s" id="bulkTagGo">Etiket ekle</button>
+    <button class="btn s" id="bulkExp">Excel'e aktar</button>
+    <button class="btn s" id="bulkParents">Veli telefonları</button>
+    <button class="btn s" id="bulkDel" style="color:#fca5a5">Sil</button>
+    <button class="btn s" id="bulkClr">Seçimi kaldır</button>
+  </div>
+  <div class="tblwrap">
+    <table>
+      <thead><tr>
+        <th style="width:30px"><input type="checkbox" id="selAll"></th>
+        <th data-s="name">Kişi</th><th data-s="dogum">Doğum Tarihi</th><th>Telefonlar</th><th data-s="il">İl / İlçe</th>
+        <th data-s="dan">Danışman</th><th data-s="status">Durum</th><th data-s="next">Arama Zamanı</th><th data-s="last">Son İletişim</th><th data-s="notes">Not</th><th></th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+  <div class="pager">
+    <span class="muted" id="pgInfo">Veriler yükleniyor…</span>
+    <div class="row">
+      <select id="pgSize"><option>50</option><option selected>100</option><option>250</option><option>500</option></select>
+      <button class="btn s" id="pgPrev">‹ Önceki</button><span id="pgNo"></span><button class="btn s" id="pgNext">Sonraki ›</button>
+      <button class="btn s" id="expFiltered">Filtrelenenleri Excel'e aktar</button>
+      <button class="btn s g" id="expParents">Veli telefonlarını Excel'e aktar</button>
+    </div>
+  </div>
+</section>
+
+<!-- TAKİP -->
+<section class="tab" id="tab-fu"><div id="fuBody"></div></section>
+
+<!-- İÇE AKTAR -->
+<section class="tab" id="tab-imp">
+  <div class="card">
+    <div class="drop" id="drop">
+      <b>Excel / CSV dosyasını buraya sürükleyin</b> veya tıklayıp seçin<br>
+      <span class="muted">.xlsx · .xls · .csv — satır sınırı yok. Hücrede birden fazla numara varsa (virgül, noktalı virgül, / ile ayrılmış) her biri ayrı telefon olarak kaydedilir.</span>
+      <input type="file" id="file" accept=".xlsx,.xls,.csv" hidden>
+    </div>
+    <div class="row" style="margin-top:10px"><button class="btn s" id="btnTpl">Boş şablon indir</button></div>
+  </div>
+  <div id="impCfg" style="display:none">
+    <div class="card">
+      <div class="row">
+        <b id="impFile"></b>
+        <label>Sayfa <select id="impSheet"></select></label>
+        <label>Başlık satırı <input type="number" id="impHdr" value="1" min="1" style="width:70px"></label>
+        <span class="muted" id="impCount"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Sütun eşleştirme</h3>
+      <p class="muted" style="margin-top:0">Sütunlar otomatik tahmin edildi; gerekirse değiştirin. "Ekstra alan" seçilen sütunlar kişinin kartında saklanır, hiçbir veri kaybolmaz.</p>
+      <div class="tblwrap" style="max-height:none"><table class="maptbl"><thead><tr><th>Excel sütunu</th><th>Örnek değerler</th><th>Nereye kaydedilsin?</th></tr></thead><tbody id="mapBody"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Aynı kişi tekrar gelirse</h3>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <label><input type="radio" name="mm" value="smart" checked> <b>Akıllı birleştir</b> — telefon eşleşirse ve isim aynıysa (ya da biri isimsizse) mevcut kayda ekle. Kardeşler gibi aynı veli numarasını paylaşan farklı isimler ayrı kalır.</label>
+        <label><input type="radio" name="mm" value="phone"> <b>Sadece telefona göre birleştir</b> — herhangi bir numara eşleşirse aynı kişi say.</label>
+        <label><input type="radio" name="mm" value="none"> <b>Birleştirme</b> — her satırı yeni kişi olarak ekle.</label>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <label>Yeni kayıtların durumu <select id="impStatus"></select></label>
+        <label>Kaynak etiketi <input id="impSrc" style="width:220px"></label>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn p" id="btnImport">İçe Aktar</button>
+        <div class="prog" style="flex:1;min-width:200px"><div id="impProg"></div></div>
+        <span id="impMsg" class="muted"></span>
+      </div>
+    </div>
+  </div>
+  <div class="card" id="impResult" style="display:none"></div>
+</section>
+
+<!-- AYARLAR -->
+<section class="tab" id="tab-set">
+  <div class="card" id="cloudCard" style="border-color:#93b4ff">
+    <h3 style="margin-top:0">☁️ Bulut senkronizasyonu — tüm tarayıcı ve bilgisayarlarda aynı veri</h3>
+    <div class="kv"><span>Durum</span><b id="clStatus">—</b><span>Kullanıcı</span><b id="clUser">—</b></div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" id="clPushAll" style="display:none">Bu tarayıcıdaki tüm veriyi buluta gönder</button>
+    </div>
+    <div id="ekipBox" style="display:none;margin-top:16px;border-top:1px solid var(--line);padding-top:12px">
+      <h3 style="margin:0 0 8px">👥 Ekip (giriş yapabilecek danışmanlar) — sadece yönetici görür</h3>
+      <div id="ekipList"></div>
+      <div class="row" style="margin-top:10px">
+        <input id="ekAd" placeholder="Ad Soyad" style="width:200px"><input id="ekPw" placeholder="Şifre (en az 6 karakter)" style="width:200px">
+        <button class="btn p" id="ekAdd">+ Danışman ekle</button>
+      </div>
+      <p class="muted" style="margin-bottom:0">Silinen danışman artık giriş yapamaz ve verileri göremez. Şifre unutulursa "Şifre değiştir" ile yeni şifre verin.</p>
+    </div>
+    <details id="clSetup" style="margin-top:12px"><summary><b>Firebase ayarı</b></summary>
+      <p class="muted">Firebase konsolu → ⚙ Proje ayarları → Genel → Web uygulamanız → <b>firebaseConfig</b> bloğunu olduğu gibi yapıştırın (karsiyaka.html'deki ile aynı olabilir).</p>
+      <textarea id="clCfg" rows="6" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "...", ... };'></textarea>
+      <div class="row" style="margin-top:8px"><label>Koleksiyon adı <input id="clColl" value="iletisim_takip"></label>
+        <button class="btn p" id="clSave">Kaydet ve bağlan</button><button class="btn d" id="clDel">Bu tarayıcıda bulutu kapat</button></div>
+    </details>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Dışa aktarma</h3>
+    <div class="row">
+      <button class="btn" id="expAll">Tüm veriyi Excel'e aktar (kişiler + notlar)</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Yedek (tam yedek — notlar, deneme sayıları, her şey)</h3>
+    <p class="muted" style="margin-top:0">Veriler bu tarayıcının kalıcı veritabanında (IndexedDB) tutulur. Tarayıcı verisini silmek, başka bilgisayara geçmek veya gizli sekme kullanmak verileri götürür — düzenli yedek alın.</p>
+    <div class="row">
+      <button class="btn p" id="bkDown">Yedeği indir (.json)</button>
+      <label class="btn">Yedekten geri yükle<input type="file" id="bkFile" accept=".json" hidden></label>
+      <label><input type="radio" name="rm" value="merge" checked> mevcutla birleştir</label>
+      <label><input type="radio" name="rm" value="replace"> tamamen değiştir</label>
+    </div>
+    <p id="bkInfo" class="muted"></p>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0">Depolama</h3>
+    <div class="kv" id="stInfo"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="btnPersist">Kalıcı depolama izni iste</button></div>
+  </div>
+  <div class="card">
+    <h3 style="margin-top:0;color:var(--red)">Tehlikeli bölge</h3>
+    <button class="btn d" id="btnWipe">Tüm verileri sil</button>
+  </div>
+</section>
+</main>
+
+<div id="ov"></div>
+<aside id="drawer"><div class="dh" id="dHead"></div><div class="db" id="dBody"></div></aside>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= BULUT AYARI =================
+   Her tarayıcıda tekrar yapıştırmamak için aşağıdaki null yerine firebaseConfig nesnesini yazın, örn:
+   const FIREBASE_CONFIG = { apiKey:"...", authDomain:"...", projectId:"...", storageBucket:"...", messagingSenderId:"...", appId:"..." };
+   Boş (null) bırakılırsa ayar "Yedek & Ayarlar → Firebase ayarı" kutusundan girilir.                                    */
+const FIREBASE_CONFIG = (typeof CFG!=='undefined') ? CFG : null; /* panel projesi: ayar.js */
+const CLOUD_COLLECTION = 'iletisim_takip';
+
+/* ================= SABİTLER ================= */
+const STATUSES=[
+ {k:'yeni',t:'Yeni',c:'#64748b'},{k:'aranacak',t:'Aranacak',c:'#2563eb'},{k:'ulasilamadi',t:'Ulaşılamadı',c:'#d97706'},
+ {k:'gorusuldu',t:'Görüşüldü',c:'#7c3aed'},{k:'randevu',t:'Randevu',c:'#0891b2'},{k:'musteri',t:'Müşteri',c:'#16a34a'},
+ {k:'ilgilenmiyor',t:'İlgilenmiyor',c:'#dc2626'}];
+const ST=Object.fromEntries(STATUSES.map((s,i)=>[s.k,{...s,i}]));
+const OWNERS=['Kişi','Anne','Baba','Diğer'];
+const PSTAT={aktif:'Aktif',ulasilamadi:'Ulaşılamadı',kapali:'Kapalı',yanlis:'Yanlış numara'};
+const CHANNELS=['Telefon','WhatsApp','SMS','Yüz yüze','E-posta','Diğer'];
+const RESULTS=[['Görüşüldü','gorusuldu'],['Bilgi verildi','gorusuldu'],['Ulaşılamadı','ulasilamadi'],['Meşgul / açmadı','ulasilamadi'],
+ ['Telefon kapalı','ulasilamadi'],['Yanlış numara',''],['Tekrar aranacak','aranacak'],['Randevu verildi','randevu'],
+ ['Kayıt oldu','musteri'],['İlgilenmiyor','ilgilenmiyor'],['Not','']];
+const TARGETS=[['yoksay','— Yoksay —'],['ekstra','Ekstra alan (sakla)'],['ad','Ad'],['soyad','Soyad'],['adsoyad','Ad Soyad (tek sütun)'],
+ ['dogum','Doğum Tarihi'],['il','İl'],['ilce','İlçe'],['anne','Anne Adı'],['baba','Baba Adı'],['tel_kisi','Telefon (kişinin kendi)'],
+ ['tel_anne','Anne Tel'],['tel_baba','Baba Tel'],['tel_diger','Diğer Tel'],['durum','Durum'],['not','Not'],['etiket','Etiketler'],['danisman','Danışman'],['sonraki','Arama Tarihi'],['saat','Arama Saati']];
+const FIELDS=[['danisman','Danışman'],['ad','Ad'],['soyad','Soyad'],['dogum','Doğum Tarihi'],['il','İl'],['ilce','İlçe'],['anne','Anne Adı'],['baba','Baba Adı']];
+
+/* ================= YARDIMCILAR ================= */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const trLow=s=>String(s??'').toLocaleLowerCase('tr');
+const fold=s=>trLow(s).replace(/ı/g,'i').replace(/ş/g,'s').replace(/ç/g,'c').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/[âà]/g,'a').replace(/î/g,'i').replace(/û/g,'u').replace(/\s+/g,' ').trim();
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,'0');
+const isoDay=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>isoDay(new Date());
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return isoDay(d)};
+const fmtD=iso=>iso?iso.split('-').reverse().join('.'):'';
+const fmtDT=ts=>{if(!ts)return'';const d=new Date(ts);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const ago=ts=>{if(!ts)return'';const days=Math.floor((Date.now()-ts)/864e5);return days<=0?'bugün':days===1?'dün':days<30?days+' gün önce':fmtDT(ts).slice(0,10)};
+const tick=()=>new Promise(r=>setTimeout(r,0));
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
+/* Sayfa içi onay / giriş penceresi (confirm/prompt yerine — engellenen ortamlarda da çalışır) */
+function ask(msg,{input=false,def='',ok='Tamam',danger=false}={}){return new Promise(res=>{
+  const bg=document.createElement('div');bg.className='modal-bg';
+  bg.innerHTML=`<div class="modal"><p>${esc(msg)}</p>${input?`<input id="mIn" value="${esc(def)}">`:''}<div class="row"><button class="btn" data-m="0">Vazgeç</button><button class="btn ${danger?'d':'p'}" data-m="1">${esc(ok)}</button></div></div>`;
+  document.body.appendChild(bg);const inp=bg.querySelector('#mIn');(inp||bg.querySelector('[data-m="1"]')).focus();
+  const done=v=>{bg.remove();document.removeEventListener('keydown',kd,true);res(v)};
+  const kd=e=>{if(e.key==='Escape'){e.stopPropagation();done(input?null:false)}if(e.key==='Enter'){e.preventDefault();done(input?inp.value:true)}};
+  document.addEventListener('keydown',kd,true);
+  bg.onclick=e=>{const m=e.target.dataset.m;if(m==='1')done(input?inp.value:true);else if(m==='0'||e.target===bg)done(input?null:false)};
+})}
+/* Arama zamanı & alarm */
+const ACTIVE=c=>!['musteri','ilgilenmiyor'].includes(c.status);
+const dueTs=c=>c.next&&c.nextTime?new Date(c.next+'T'+c.nextTime).getTime():0;
+const isDue=c=>{const t=dueTs(c);return t&&t<=Date.now()&&ACTIVE(c)&&!(c.lastContact&&c.lastContact>=t)};
+const blinkPhone=(c,p)=>isDue(c)&&(!c.nextPhone||c.nextPhone===p.n);
+/* Doğum tarihi: farklı yazımları (gg.aa.yyyy, yyyy-aa-gg, sadece yıl) sıralanabilir anahtara çevirir */
+function dobKey(v){const s=String(v||'').trim();let m=s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);if(m)return m[3]+'-'+pad(m[2])+'-'+pad(m[1]);
+  m=s.match(/^(\d{4})[./-](\d{1,2})[./-](\d{1,2})/);if(m)return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);m=s.match(/^(\d{4})$/);return m?m[1]+'-07-01':''}
+function age(v){const k=dobKey(v);if(!k)return'';const [y,mo,d]=k.split('-').map(Number),n=new Date();let a=n.getFullYear()-y;if(n.getMonth()+1<mo||(n.getMonth()+1===mo&&n.getDate()<d))a--;return a>=0&&a<120?a:''}
+const nextKey=c=>c.next?c.next+' '+(c.nextTime||'99:99'):'9999';
+const titleCase=s=>String(s??'').trim().split(/\s+/).filter(Boolean).map(w=>w.charAt(0).toLocaleUpperCase('tr')+w.slice(1).toLocaleLowerCase('tr')).join(' ');
+
+/* Telefon */
+function normPhone(s){let d=String(s??'').replace(/\D/g,'');if(d.length===12&&d.startsWith('90'))d=d.slice(2);if(d.length===11&&d.startsWith('0'))d=d.slice(1);return d}
+function splitPhones(v){
+  if(v===null||v===undefined||v==='')return[];
+  if(typeof v==='number')return[normPhone(Math.round(v))].filter(Boolean);
+  const out=[];
+  String(v).split(/[,;\/|\n\r]+|\s+-\s+/).forEach(ch=>{
+    const dg=ch.replace(/\D/g,'');
+    if(!dg)return;
+    if(dg.length>=20&&/\s/.test(ch.trim())){ // boşlukla ayrılmış birden fazla numara
+      let buf='';ch.trim().split(/\s+/).forEach(p=>{buf+=p.replace(/\D/g,'');const n=normPhone(buf);if(n.length===10){out.push(n);buf=''}});
+      if(buf)out.push(normPhone(buf));
+    } else out.push(normPhone(dg));
+  });
+  return out.filter(Boolean);
+}
+/* Geçersiz/şüpheli: 10 hane değil · 2-5 ile başlamıyor · tüm haneler aynı · son 7 hane aynı (0532 111 11 11) · ardışık (1234567890) */
+function isSuspicious(n){return n.length!==10||!/^[2-5]/.test(n)||/^(\d)\1+$/.test(n)||/(\d)\1{6}$/.test(n)||n==='1234567890'||n==='0123456789'}
+/* Kayıtlardaki geçersiz numaraları otomatik siler */
+async function purgeInvalid(list=C){let removed=0;const dirty=[];
+  list.forEach(c=>{const before=c.phones.length;c.phones=c.phones.filter(p=>!isSuspicious(p.n));const d=before-c.phones.length;
+    if(d){removed+=d;if(c.nextPhone&&!c.phones.some(p=>p.n===c.nextPhone))c.nextPhone='';c.updatedAt=Date.now();index(c);dirty.push(c)}});
+  if(dirty.length)await putChunked(dirty);return removed}
+const fmtP=n=>n.length===10?'0'+n.slice(0,3)+' '+n.slice(3,6)+' '+n.slice(6,8)+' '+n.slice(8):n;
+const telHref=n=>'tel:'+(n.length===10?'+90'+n:n);
+const waHref=n=>'https://wa.me/'+(n.length===10?'90'+n:n);
+const mkPhone=(n,owner)=>({n,owner:owner||'Kişi',durum:'aktif',attempts:0,lastTry:null,lastResult:''});
+
+/* ================= VERİTABANI (IndexedDB) ================= */
+const DB={db:null,
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open('iletisimTakipDB',1);
+    r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('contacts'))d.createObjectStore('contacts',{keyPath:'id'});if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta')};
+    r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
+  all(){return new Promise((res,rej)=>{const q=this.db.transaction('contacts').objectStore('contacts').getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+  put(arr){return new Promise((res,rej)=>{const t=this.db.transaction('contacts','readwrite'),s=t.objectStore('contacts');arr.forEach(c=>s.put(clean(c)));t.oncomplete=res;t.onerror=()=>rej(t.error)})},
+  del(ids){return new Promise((res,rej)=>{const t=this.db.transaction('contacts','readwrite'),s=t.objectStore('contacts');ids.forEach(id=>s.delete(id));t.oncomplete=res;t.onerror=()=>rej(t.error)})},
+  clear(){return new Promise((res,rej)=>{const t=this.db.transaction('contacts','readwrite');t.objectStore('contacts').clear();t.oncomplete=res;t.onerror=()=>rej(t.error)})},
+  getMeta(k){return new Promise(res=>{const q=this.db.transaction('meta').objectStore('meta').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})},
+  setMeta(k,v){return new Promise(res=>{const t=this.db.transaction('meta','readwrite');t.objectStore('meta').put(v,k);t.oncomplete=res;t.onerror=res})}
+};
+function clean(c){const o={};for(const k in c)if(k[0]!=='_')o[k]=c[k];return o}
+async function localPut(arr,onProg){for(let i=0;i<arr.length;i+=3000){await DB.put(arr.slice(i,i+3000));onProg&&onProg(Math.min(i+3000,arr.length),arr.length);await tick()}}
+async function putChunked(arr,onProg){await localPut(arr,onProg);cloudQueue(arr)}
+
+/* ================= BELLEK & İNDEKS ================= */
+let C=[];const byId=new Map();const phoneIdx=new Map();
+const nameOf=c=>[c.ad,c.soyad].filter(Boolean).join(' ').trim();
+function index(c){
+  (c._ph||[]).forEach(n=>{const s=phoneIdx.get(n);if(s){s.delete(c.id);if(!s.size)phoneIdx.delete(n)}});
+  c._ph=[...new Set((c.phones||[]).map(p=>p.n))];
+  c._ph.forEach(n=>{if(!phoneIdx.has(n))phoneIdx.set(n,new Set());phoneIdx.get(n).add(c.id)});
+  c._nk=fold(nameOf(c));
+  c._s=fold([nameOf(c),c.danisman,c.anne,c.baba,c.il,c.ilce,c.dogum,c.kaynak,(c.tags||[]).join(' '),Object.values(c.extra||{}).join(' ')].join(' '));
+  byId.set(c.id,c);
+}
+function unindex(c){(c._ph||[]).forEach(n=>{const s=phoneIdx.get(n);if(s){s.delete(c.id);if(!s.size)phoneIdx.delete(n)}});byId.delete(c.id)}
+function newContact(){return{id:uid(),danisman:'',nextTime:'',nextPhone:'',ad:'',soyad:'',dogum:'',il:'',ilce:'',anne:'',baba:'',phones:[],status:'yeni',tags:[],next:'',lastContact:null,notes:[],extra:{},kaynak:'',createdAt:Date.now(),updatedAt:Date.now()}}
+async function save(c){c.updatedAt=Date.now();index(c);await DB.put([c]);cloudQueue([c])}
+async function removeContacts(ids,localOnly){ids.forEach(id=>{const c=byId.get(id);if(c)unindex(c)});const s=new Set(ids);C=C.filter(c=>!s.has(c.id));await DB.del(ids);if(!localOnly)cloudQueue([],ids)}
+const shared=c=>(c._ph||[]).some(n=>(phoneIdx.get(n)?.size||0)>1);
+
+/* ================= LİSTE GÖRÜNÜMÜ ================= */
+const V={amin:'',amax:'',q:'',dan:'',status:'',il:'',ilce:'',fu:'',sp:'',tag:'',sort:'created',dir:-1,page:0,size:100,sel:new Set()};
+let filtered=[];
+function applyFilters(){
+  const t=today(),w=addDays(7);
+  const raw=V.q.trim();let qd='',words=[];
+  if(raw&&/^[\d\s()+\-.]+$/.test(raw)){qd=raw.replace(/\D/g,'');if(qd.startsWith('90')&&qd.length>10)qd=qd.slice(2);if(qd.startsWith('0'))qd=qd.slice(1)}
+  else if(raw)words=fold(raw).split(' ');
+  const tg=fold(V.tag);
+  filtered=C.filter(c=>{
+    if(V.status&&c.status!==V.status)return false;
+    if(V.dan&&(c.danisman||'(Atanmamış)')!==V.dan)return false;
+    if(V.amin!==''||V.amax!==''){const a=age(c.dogum);if(a==='')return false;if(V.amin!==''&&a<+V.amin)return false;if(V.amax!==''&&a>+V.amax)return false}
+    if(V.il&&c.il!==V.il)return false;
+    if(V.ilce&&c.ilce!==V.ilce)return false;
+    if(V.fu){const n=c.next;
+      if(V.fu==='gecikmis'&&!(n&&n<t))return false;if(V.fu==='bugun'&&n!==t)return false;
+      if(V.fu==='hafta'&&!(n&&n>=t&&n<=w))return false;if(V.fu==='var'&&!n)return false;if(V.fu==='yok'&&n)return false}
+    if(V.sp){
+      if(V.sp==='ortak'&&!shared(c))return false;
+      if(V.sp==='supheli'&&!c.phones.some(p=>isSuspicious(p.n)))return false;
+      if(V.sp==='telsiz'&&c.phones.length)return false;
+      if(V.sp==='isimsiz'&&nameOf(c))return false;
+      if(V.sp==='notsuz'&&c.notes.length)return false;
+      if(V.sp==='hepsiulasilamadi'&&!(c.phones.length&&c.phones.every(p=>p.durum!=='aktif'||p.attempts>0&&p.lastResult&&/Ulaşılamadı|Meşgul|kapalı/i.test(p.lastResult))))return false}
+    if(tg&&!fold((c.tags||[]).join(' ')+' '+c.kaynak).includes(tg))return false;
+    if(qd)return c._ph.some(n=>n.includes(qd));
+    if(words.length)return words.every(x=>c._s.includes(x));
+    return true});
+  const d=V.dir,key={
+    name:c=>c._nk||'￿',il:c=>fold((c.il||'￿')+' '+(c.ilce||'')),status:c=>ST[c.status]?.i??99,
+    next:nextKey,dogum:c=>dobKey(c.dogum)||'9999',dan:c=>fold(c.danisman||'\uffff'),last:c=>c.lastContact||0,notes:c=>c.notes.length,created:c=>c.createdAt}[V.sort];
+  filtered.sort((a,b)=>{const x=key(a),y=key(b);return x<y?-d:x>y?d:0});
+}
+function phoneChips(c,max=4){
+  const ps=c.phones;if(!ps.length)return'<span class="muted">—</span>';
+  return ps.slice(0,max).map(p=>{const sus=isSuspicious(p.n),sh=(phoneIdx.get(p.n)?.size||0)>1;
+    return`<span class="ph ${p.durum}${blinkPhone(c,p)?' blink':''}" title="${esc(p.owner)} · ${PSTAT[p.durum]}${p.attempts?' · '+p.attempts+' deneme':''}${sus?' · şüpheli numara':''}${sh?' · başka kayıtta da var':''}"><i>${esc(p.owner[0])}</i>${fmtP(p.n)}${sus?' <span class="warn">⚠</span>':''}${sh?' 🔗':''}</span>`}).join('')+(ps.length>max?`<span class="muted">+${ps.length-max}</span>`:'');
+}
+const badge=k=>{const s=ST[k]||ST.yeni;return`<span class="badge" style="background:${s.c}">${s.t}</span>`};
+const primary=c=>c.phones.find(p=>p.durum==='aktif'&&!isSuspicious(p.n))||c.phones.find(p=>p.durum==='aktif')||c.phones[0];
+function nextCell(c){const n=c.next;if(!n)return'<span class="muted">—</span>';const t=today(),due=isDue(c),late=n<t||due;
+  return`<span class="${late?'late':n===t?'today':''}">${fmtD(n)}${c.nextTime?' <b>'+esc(c.nextTime)+'</b>':''}${due?' 🔔':n<t?' ⏰':''}</span>`}
+function renderList(){
+  applyFilters();
+  const pages=Math.max(1,Math.ceil(filtered.length/V.size));if(V.page>=pages)V.page=pages-1;
+  const slice=filtered.slice(V.page*V.size,(V.page+1)*V.size);
+  $('#tbody').innerHTML=slice.length?slice.map(c=>{const p=primary(c);return`<tr data-id="${c.id}" class="${V.sel.has(c.id)?'sel':''}">
+    <td><input type="checkbox" class="rs" ${V.sel.has(c.id)?'checked':''}></td>
+    <td><div class="nm">${nameOf(c)?esc(nameOf(c)):'<i class="muted">İsimsiz</i>'}</div><div class="sub">${[c.anne&&'Anne: '+esc(c.anne),c.baba&&'Baba: '+esc(c.baba)].filter(Boolean).join(' · ')}${(c.tags||[]).length?' <span style="color:#4f46e5">#'+c.tags.map(esc).join(' #')+'</span>':''}</div></td>
+    <td style="white-space:nowrap">${c.dogum?esc(c.dogum)+(age(c.dogum)!==''?`<div class="sub">${age(c.dogum)} yaş</div>`:''):'<span class="muted">—</span>'}</td>
+    <td>${phoneChips(c)}</td>
+    <td>${esc(c.il)}${c.ilce?' / '+esc(c.ilce):''}</td>
+    <td>${c.danisman?`<span class="dan">${esc(c.danisman)}</span>`:'<span class="muted">—</span>'}</td><td>${badge(c.status)}</td><td>${nextCell(c)}</td>
+    <td class="sub">${c.lastContact?ago(c.lastContact):'—'}</td>
+    <td>${c.notes.length||''}</td>
+    <td style="white-space:nowrap">${p?`<a class="btn s" href="${telHref(p.n)}" onclick="event.stopPropagation()" title="${fmtP(p.n)}">📞</a>`:''} <button class="btn s d rowdel" title="Kişiyi sil">🗑</button></td></tr>`}).join('')
+    :`<tr><td colspan="11" style="text-align:center;padding:40px" class="muted">${C.length?'Filtreye uyan kayıt yok.':'Henüz kayıt yok. "Excel\'den Yükle" sekmesinden veri yükleyin veya "+ Yeni Kişi" ile ekleyin.'}</td></tr>`;
+  $('#pgInfo').textContent=`Toplam ${C.length.toLocaleString('tr')} kişi · filtrelenen ${filtered.length.toLocaleString('tr')}`;
+  $('#pgNo').textContent=`${V.page+1} / ${pages}`;
+  $('#selAll').checked=slice.length&&slice.every(c=>V.sel.has(c.id));
+  $$('th[data-s]').forEach(th=>{th.textContent=th.textContent.replace(/ [▲▼]$/,'');if(th.dataset.s===V.sort)th.textContent+=V.dir>0?' ▲':' ▼'});
+  renderChips();renderBulk();renderFuCount();
+}
+function renderChips(){
+  const cnt={};C.forEach(c=>cnt[c.status]=(cnt[c.status]||0)+1);
+  $('#stChips').innerHTML=`<span class="chip ${!V.status?'on':''}" data-st=""><b>${C.length.toLocaleString('tr')}</b> Tümü</span>`+
+    STATUSES.map(s=>`<span class="chip ${V.status===s.k?'on':''}" data-st="${s.k}"><span class="dot" style="background:${s.c}"></span>${s.t} <b>${(cnt[s.k]||0).toLocaleString('tr')}</b></span>`).join('');
+}
+function fillPlaceFilters(){
+  fillDan();
+  const ils=[...new Set(C.map(c=>c.il).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
+  $('#fIl').innerHTML='<option value="">Tüm iller</option>'+ils.map(x=>`<option ${x===V.il?'selected':''}>${esc(x)}</option>`).join('');
+  const ilces=[...new Set(C.filter(c=>!V.il||c.il===V.il).map(c=>c.ilce).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
+  $('#fIlce').innerHTML='<option value="">Tüm ilçeler</option>'+ilces.map(x=>`<option ${x===V.ilce?'selected':''}>${esc(x)}</option>`).join('');
+}
+function fillDan(){
+  const ds=[...new Set(C.map(c=>c.danisman).concat((CL.ekip||[]).filter(e=>e.rol!=='admin').map(e=>e.ad)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
+  $('#danList').innerHTML=ds.map(d=>`<option value="${esc(d)}">`).join('');
+  $('#fDan').innerHTML='<option value="">Tüm danışmanlar</option>'+ds.concat(['(Atanmamış)']).map(d=>`<option ${d===V.dan?'selected':''}>${esc(d)}</option>`).join('');
+}
+function renderBulk(){$('#bulk').classList.toggle('on',V.sel.size>0);$('#bulkN').textContent=V.sel.size+' seçili'}
+function renderFuCount(){const t=today(),n=C.filter(c=>c.next&&c.next<=t&&ACTIVE(c)).length;const e=$('#fuCnt');e.style.display=n?'':'none';e.textContent=n}
+
+/* ================= DETAY PANELİ ================= */
+let cur=null;
+function openDrawer(id){cur=byId.get(id);if(!cur)return;$('#drawer').classList.add('on');$('#ov').classList.add('on');renderDrawer()}
+async function closeDrawer(){
+  $('#drawer').classList.remove('on');$('#ov').classList.remove('on');
+  if(cur&&!nameOf(cur)&&!cur.phones.length&&!cur.notes.length&&!cur.anne&&!cur.baba){await removeContacts([cur.id])}
+  cur=null;fillPlaceFilters();renderList();if($('#tab-fu').classList.contains('on'))renderFu();
+}
+function renderDrawer(){
+  const c=cur;
+  $('#dHead').innerHTML=`<h2>${nameOf(c)?esc(nameOf(c)):'<i class="muted">İsimsiz kişi</i>'}</h2>
+    <select id="dSt">${STATUSES.map(s=>`<option value="${s.k}" ${c.status===s.k?'selected':''}>${s.t}</option>`).join('')}</select>
+    <button class="btn" id="dClose">✕</button>`;
+  const others=new Map();c._ph.forEach(n=>(phoneIdx.get(n)||[]).forEach(id=>{if(id!==c.id)others.set(id,n)}));
+  const ext=Object.entries(c.extra||{});
+  $('#dBody').innerHTML=`
+  <div class="sec"><h3>Bilgiler <button class="btn s p" id="dSave">Kaydet</button></h3>
+    <div class="grid">
+      ${FIELDS.map(([k,l])=>`<label>${l}<input data-f="${k}" value="${esc(c[k])}"${k==='danisman'?' list="danList"':''}></label>`).join('')}
+      <label>Arama tarihi<input type="date" data-f="next" value="${esc(c.next)}"></label>
+      <label>Arama saati<input type="time" data-f="nextTime" value="${esc(c.nextTime)}"></label>
+      <label>Aranacak numara<select data-f="nextPhone"><option value="">Tümü / farketmez</option>${c.phones.map(p=>`<option value="${p.n}" ${c.nextPhone===p.n?'selected':''}>${esc(p.owner)} · ${fmtP(p.n)}</option>`).join('')}</select></label>
+      <label>Etiketler (virgülle)<input data-f="tags" value="${esc((c.tags||[]).join(', '))}"></label>
+      <label>Kaynak<input data-f="kaynak" value="${esc(c.kaynak)}"></label>
+      <label class="muted" style="justify-content:flex-end">Oluşturma: ${fmtDT(c.createdAt)}<br>Güncelleme: ${fmtDT(c.updatedAt)}</label>
+    </div>
+    ${ext.length?`<details style="margin-top:10px" open><summary class="muted">Ekstra alanlar (${ext.length})</summary><div class="grid" style="margin-top:6px">${ext.map(([k,v])=>`<label>${esc(k)}<input data-x="${esc(k)}" value="${esc(v)}"></label>`).join('')}</div></details>`:''}
+  </div>
+  <div class="sec"><h3>Telefonlar (${c.phones.length})</h3>
+    ${isDue(c)?`<div class="prow blink" style="font-weight:600">🔔 Arama zamanı geldi (${fmtD(c.next)} ${esc(c.nextTime)}) — not kaydedince alarm durur.</div>`:''}
+    <div class="row" style="margin-bottom:8px"><input id="pNew" placeholder="Yeni numara (virgülle birden fazla)" style="flex:1;min-width:180px"><select id="pOwn">${OWNERS.map(o=>`<option>${o}</option>`).join('')}</select><button class="btn s p" id="pAdd">+ Ekle</button></div>
+    ${c.phones.map((p,i)=>{const sus=isSuspicious(p.n);return`<div class="prow${blinkPhone(c,p)?' blink':''}" data-i="${i}">
+      <div class="top">
+        <select data-pk="owner">${OWNERS.concat(OWNERS.includes(p.owner)?[]:[p.owner]).map(o=>`<option ${o===p.owner?'selected':''}>${esc(o)}</option>`).join('')}</select>
+        <input class="num" data-pk="n" value="${esc(fmtP(p.n))}">
+        <select data-pk="durum">${Object.entries(PSTAT).map(([k,v])=>`<option value="${k}" ${p.durum===k?'selected':''}>${v}</option>`).join('')}</select>
+        <a class="btn s" href="${telHref(p.n)}">📞 Ara</a>
+        <a class="btn s g" href="${waHref(p.n)}" target="_blank" rel="noopener">WhatsApp</a>
+        <button class="btn s" data-pa="miss" title="Tek tıkla 'Ulaşılamadı' notu düş">✗ Ulaşılamadı</button>
+        <button class="btn s d" data-pa="del">Sil</button>
+      </div>
+      <div class="sub" style="margin-top:4px">${p.attempts?`${p.attempts} deneme · son: ${esc(p.lastResult||'-')} (${fmtDT(p.lastTry)})`:'Henüz aranmadı'}${sus?' · <span class="warn">⚠ şüpheli / geçersiz numara</span>':''}</div>
+    </div>`}).join('')||'<p class="muted">Telefon yok.</p>'}
+    ${others.size?`<div class="sub warn" style="margin-top:4px">🔗 Bu numaralar başka kayıtlarda da var: ${[...others].map(([id,n])=>{const o=byId.get(id);return`<a href="#" data-open="${id}">${esc(nameOf(o)||'İsimsiz')} (${fmtP(n)})</a>`}).join(', ')}</div>`:''}
+  </div>
+  <div class="sec"><h3>Yeni not / görüşme kaydı</h3>
+    <div class="nf">
+      <div class="row">
+        <select id="nCh">${CHANNELS.map(x=>`<option>${x}</option>`).join('')}</select>
+        <select id="nPh"><option value="">Numara seçin</option>${c.phones.map(p=>`<option value="${p.n}">${esc(p.owner)} · ${fmtP(p.n)}</option>`).join('')}</select>
+        <select id="nRes">${RESULTS.map(([r])=>`<option>${r}</option>`).join('')}</select>
+      </div>
+      <textarea id="nTxt" placeholder="Görüşme notu…" style="margin-top:8px"></textarea>
+      <div class="row" style="margin-top:6px">
+        <label>Yeni durum <select id="nSt"><option value="">(değiştirme)</option>${STATUSES.map(s=>`<option value="${s.k}">${s.t}</option>`).join('')}</select></label>
+        <label>Görüşen <input id="nBy" list="danList" value="${esc(meName()||c.danisman)}" style="width:130px"></label>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <label>Sonraki arama <input type="date" id="nNext" value="${esc(c.next)}"></label>
+        <label>Saat <input type="time" id="nTime" value="${esc(c.nextTime)}"></label>
+      </div>
+      <div class="qd">${[[0,'Bugün'],[1,'Yarın'],[3,'+3 gün'],[7,'+1 hafta'],[14,'+2 hafta'],[30,'+1 ay']].map(([d,l])=>`<button class="btn s" data-qd="${d}">${l}</button>`).join('')}<button class="btn s" data-qd="x">Tarihi kaldır</button></div>
+      <div style="margin-top:8px;text-align:right"><button class="btn p" id="nSave">Notu kaydet</button></div>
+    </div>
+  </div>
+  <div class="sec"><h3>Geçmiş (${c.notes.length})</h3>
+    ${c.notes.slice().sort((a,b)=>b.ts-a.ts).map(n=>`<div class="note"><div class="meta"><span><b>${fmtDT(n.ts)}</b>${n.by?' · <span class="dan">'+esc(n.by)+'</span>':''} · ${esc(n.channel)}${n.phone?' · '+fmtP(n.phone):''}${n.result?' · <b>'+esc(n.result)+'</b>':''}</span><a href="#" data-nd="${n.id}" class="muted">sil</a></div>${n.text?`<div class="txt">${esc(n.text)}</div>`:''}</div>`).join('')||'<p class="muted">Henüz not yok.</p>'}
+  </div>
+  <div class="sec" style="border-top:1px solid var(--line);padding-top:12px"><button class="btn d" id="dDel">Bu kişiyi sil</button></div>`;
+  const pre=primary(c);if(pre)$('#nPh').value=pre.n;
+  syncResult();
+}
+function syncResult(){const r=RESULTS.find(x=>x[0]===$('#nRes').value);$('#nSt').value=r&&r[1]?r[1]:''}
+function addNote(c,{channel,phone,result,text,status,next,nextTime,by}){
+  c.notes.push({id:uid(),ts:Date.now(),channel,phone,result,text,by:by||''});
+  c.lastContact=Date.now();
+  if(phone){const p=c.phones.find(x=>x.n===phone);if(p&&result!=='Not'){p.attempts=(p.attempts||0)+1;p.lastTry=Date.now();p.lastResult=result;
+    if(result==='Yanlış numara')p.durum='yanlis';else if(result==='Telefon kapalı')p.durum='kapali';else if(/Ulaşılamadı|Meşgul/.test(result)){if(p.durum==='aktif'&&p.attempts>=3)p.durum='ulasilamadi'}else if(p.durum!=='yanlis')p.durum='aktif'}}
+  if(status)c.status=status;
+  if(next!==undefined){c.next=next;c.nextTime=next?(nextTime||''):'';}
+}
+
+/* panel olayları */
+$('#drawer').addEventListener('click',async e=>{
+  const c=cur;if(!c)return;const t=e.target;
+  if(t.id==='dClose')return closeDrawer();
+  if(t.id==='dSave'){
+    $$('#dBody [data-f]').forEach(inp=>{const k=inp.dataset.f,v=inp.value.trim();if(k==='danisman')c[k]=titleCase(v);else if(k==='tags')c.tags=v?[...new Set(v.split(',').map(x=>x.trim()).filter(Boolean))]:[];else c[k]=v});
+    $$('#dBody [data-x]').forEach(inp=>c.extra[inp.dataset.x]=inp.value);
+    await save(c);renderDrawer();renderList();toast('Kaydedildi');return}
+  if(t.id==='pAdd'){const all=splitPhones($('#pNew').value),ps=all.filter(n=>!isSuspicious(n));if(!ps.length)return toast('Geçersiz numara — eklenmedi');if(ps.length<all.length)toast((all.length-ps.length)+' geçersiz numara atlandı');const owner=$('#pOwn').value;
+    let n=0;ps.forEach(x=>{if(!c.phones.some(p=>p.n===x)){c.phones.push(mkPhone(x,owner));n++}});await save(c);renderDrawer();renderList();toast(n+' numara eklendi');return}
+  const pa=t.dataset.pa;if(pa){const i=+t.closest('.prow').dataset.i,p=c.phones[i];
+    if(pa==='del'){if(!await ask(fmtP(p.n)+' ('+p.owner+') numarası silinsin mi?',{ok:'Sil',danger:true}))return;c.phones.splice(i,1);if(c.nextPhone===p.n)c.nextPhone=''}
+    if(pa==='miss'){addNote(c,{channel:'Telefon',phone:p.n,result:'Ulaşılamadı',text:'',by:meName()||c.danisman,status:['yeni','aranacak'].includes(c.status)?'ulasilamadi':''})}
+    await save(c);renderDrawer();renderList();return}
+  if(t.dataset.qd!==undefined){$('#nNext').value=t.dataset.qd==='x'?'':addDays(+t.dataset.qd);return}
+  if(t.id==='nSave'){
+    const txt=$('#nTxt').value.trim(),res=$('#nRes').value;
+    addNote(c,{channel:$('#nCh').value,phone:$('#nPh').value,result:res,text:txt,status:$('#nSt').value,next:$('#nNext').value,nextTime:$('#nTime').value,by:titleCase($('#nBy').value)});
+    await save(c);renderDrawer();renderList();toast('Not eklendi');return}
+  if(t.dataset.nd){e.preventDefault();if(!await ask('Bu not silinsin mi?',{ok:'Sil',danger:true}))return;c.notes=c.notes.filter(n=>n.id!==t.dataset.nd);await save(c);renderDrawer();renderList();return}
+  if(t.dataset.open){e.preventDefault();await save(c);openDrawer(t.dataset.open);return}
+  if(t.id==='dDel'){if(!await ask((nameOf(c)||'Bu kişi')+' ve tüm notları kalıcı olarak silinsin mi?',{ok:'Sil',danger:true}))return;await removeContacts([c.id]);cur=null;closeDrawer();toast('Silindi')}
+});
+$('#drawer').addEventListener('change',async e=>{
+  const c=cur,t=e.target;if(!c)return;
+  if(t.id==='dSt'){c.status=t.value;await save(c);renderList();return}
+  if(t.id==='nRes')return syncResult();
+  const pk=t.dataset.pk;if(pk){const p=c.phones[+t.closest('.prow').dataset.i];
+    if(pk==='n'){const n=normPhone(t.value);if(!n||isSuspicious(n)){toast('Geçersiz numara — değişiklik kaydedilmedi');renderDrawer();return}p.n=n}else p[pk]=t.value;
+    await save(c);renderDrawer();renderList()}
+});
+$('#ov').onclick=closeDrawer;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&cur&&!document.querySelector('.modal-bg'))closeDrawer()});
+
+/* ================= TAKİP LİSTESİ ================= */
+function renderFu(){
+  const t=today(),w=addDays(7),act=C.filter(c=>c.next&&ACTIVE(c));
+  const g=[['🔔 Arama zamanı geldi',act.filter(isDue)],['⏰ Gecikmiş',act.filter(c=>c.next<t&&!isDue(c))],['📌 Bugün',act.filter(c=>c.next===t&&!isDue(c))],['🗓 Önümüzdeki 7 gün',act.filter(c=>c.next>t&&c.next<=w)]];
+  const neverCalled=C.filter(c=>c.status==='yeni'&&!c.notes.length).length;
+  $('#fuBody').innerHTML=g.map(([h,l])=>{l.sort((a,b)=>nextKey(a)<nextKey(b)?-1:1);return`<div class="card fu"><h3>${h} <span class="muted">(${l.length})</span></h3>
+    ${l.slice(0,300).map(c=>{const last=c.notes.length?c.notes.reduce((a,b)=>a.ts>b.ts?a:b):null;return`<div class="fuitem" data-id="${c.id}">
+      <div style="width:120px">${nextCell(c)}</div>
+      <div class="grow"><div class="nm">${esc(nameOf(c)||'İsimsiz')} ${badge(c.status)} ${c.danisman?'<span class="dan">'+esc(c.danisman)+'</span>':''}</div><div class="sub">${last?esc(fmtDT(last.ts)+' · '+(last.result||'')+(last.text?' — '+last.text.slice(0,120):'')):'Not yok'}</div></div>
+      <div>${c.phones.filter(p=>p.durum!=='yanlis').slice(0,3).map(p=>`<a class="btn s${blinkPhone(c,p)?' blink':''}" href="${telHref(p.n)}" onclick="event.stopPropagation()">📞 ${esc(p.owner[0])} ${fmtP(p.n)}</a>`).join(' ')}</div>
+    </div>`}).join('')||'<p class="muted">Kayıt yok.</p>'}${l.length>300?`<p class="muted">İlk 300 gösteriliyor — tamamı için Kişiler sekmesinde "Takip" filtresini kullanın.</p>`:''}</div>`}).join('')+
+    `<div class="card"><b>${neverCalled.toLocaleString('tr')}</b> kişi "Yeni" durumunda ve hiç aranmamış. <button class="btn s" id="goNew">Listele</button></div>`;
+}
+$('#fuBody').addEventListener('click',e=>{
+  if(e.target.id==='goNew'){Object.assign(V,{status:'yeni',sp:'notsuz',page:0});$('#fStatus').value='yeni';$('#fSp').value='notsuz';showTab('list');return}
+  const it=e.target.closest('.fuitem');if(it)openDrawer(it.dataset.id)});
+
+/* ================= EXCEL İÇE AKTARMA ================= */
+let IMP=null;
+function guess(h){const f=fold(h).replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(),tel=/(tel|gsm|cep|numara|no$|phone)/.test(f);
+  if(/anne/.test(f))return tel?'tel_anne':'anne';
+  if(/baba/.test(f))return tel?'tel_baba':'baba';
+  if(/veli/.test(f)&&tel)return 'tel_diger';
+  if(/(ad soyad|adi soyadi|isim soyisim|ad soyisim|adsoyad|musteri adi|ogrenci adi)/.test(f))return'adsoyad';
+  if(/(soyad|soyisim)/.test(f))return'soyad';
+  if(/^(ad|adi|isim|ogrenci)$/.test(f))return'ad';
+  if(/dogum/.test(f))return'dogum';
+  if(/^(ilce|semt)/.test(f))return'ilce';
+  if(/^(il|sehir)$/.test(f))return'il';
+  if(tel||/telefon/.test(f))return/(diger|2|ikinci|ev|is)/.test(f)?'tel_diger':'tel_kisi';
+  if(/durum/.test(f))return'durum';
+  if(/(not|aciklama|yorum)/.test(f))return'not';
+  if(/etiket/.test(f))return'etiket';
+  if(/(danisman|temsilci|sorumlu|satis)/.test(f))return'danisman';
+  if(/(saat)/.test(f))return'saat';
+  if(/(sonraki|takip|arama tarihi)/.test(f))return'sonraki';
+  return h?'ekstra':'yoksay';
+}
+/* Excel tarihleri saat dilimi yüzünden bir önceki güne kayabilir — en yakın güne yuvarla */
+const fixD=v=>{const d=new Date(v.getTime()+12*3600e3);d.setHours(0,0,0,0);return d};
+function cellStr(v){if(v instanceof Date&&!(v.getFullYear()<1901&&v.getMonth()===11)){v=fixD(v);return pad(v.getDate())+'.'+pad(v.getMonth()+1)+'.'+v.getFullYear()}return String(v??'').trim()}
+function toIso(v){if(v instanceof Date)return isoDay(fixD(v));const s=String(v??'').trim();let m=s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);if(m)return m[3]+'-'+pad(m[2])+'-'+pad(m[1]);m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[0]:''}
+function matchStatus(v){const f=fold(v);if(!f)return'';const s=STATUSES.find(s=>fold(s.t)===f||s.k===f);if(s)return s.k;
+  if(/kayit|musteri|ogrenci/.test(f))return'musteri';if(/randevu/.test(f))return'randevu';if(/ilgilenm|istem|olumsuz/.test(f))return'ilgilenmiyor';
+  if(/ulasilam|acmad|mesgul/.test(f))return'ulasilamadi';if(/gorus|bilgi/.test(f))return'gorusuldu';if(/aran|donus/.test(f))return'aranacak';return''}
+
+const drop=$('#drop');
+drop.onclick=()=>$('#file').click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('hv')};drop.ondragleave=()=>drop.classList.remove('hv');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('hv');if(e.dataTransfer.files[0])readFile(e.dataTransfer.files[0])};
+$('#file').onchange=e=>{if(e.target.files[0])readFile(e.target.files[0]);e.target.value=''};
+async function readFile(f){
+  if(!window.XLSX)return alert('Excel kütüphanesi yüklenemedi — internet bağlantısını kontrol edin.');
+  $('#impMsg').textContent='Dosya okunuyor…';$('#impResult').style.display='none';
+  const buf=await f.arrayBuffer();
+  const wb=XLSX.read(buf,{type:'array',cellDates:true});
+  IMP={wb,name:f.name,sheet:wb.SheetNames[0]};
+  $('#impFile').textContent=f.name;
+  $('#impSheet').innerHTML=wb.SheetNames.map(s=>`<option>${esc(s)}</option>`).join('');
+  $('#impSrc').value=f.name.replace(/\.[^.]+$/,'')+' ('+fmtD(today())+')';
+  $('#impCfg').style.display='';$('#impMsg').textContent='';$('#impProg').style.width='0';
+  loadSheet();
+}
+function loadSheet(){
+  const ws=IMP.wb.Sheets[$('#impSheet').value];
+  IMP.rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:'',blankrows:false});
+  buildMap();
+}
+function buildMap(){
+  const h=Math.max(1,+$('#impHdr').value||1)-1;IMP.hdr=h;
+  const hdr=IMP.rows[h]||[],data=IMP.rows.slice(h+1);
+  const ncol=Math.max(hdr.length,...data.slice(0,200).map(r=>r.length),0);
+  IMP.headers=Array.from({length:ncol},(_,i)=>cellStr(hdr[i])||('Sütun '+(i+1)));
+  $('#impCount').textContent=`${data.length.toLocaleString('tr')} veri satırı`;
+  $('#mapBody').innerHTML=IMP.headers.map((hd,i)=>{const ex=data.filter(r=>cellStr(r[i])).slice(0,3).map(r=>cellStr(r[i]));const g=guess(cellStr(hdr[i]));
+    return`<tr><td><b>${esc(hd)}</b></td><td class="sub">${ex.map(esc).join(' | ')||'<i>boş</i>'}</td><td><select class="mapsel">${TARGETS.map(([k,l])=>`<option value="${k}" ${k===g?'selected':''}>${l}</option>`).join('')}</select></td></tr>`}).join('');
+}
+$('#impSheet').onchange=loadSheet;$('#impHdr').onchange=buildMap;
+
+function parseRow(r,map){
+  const o={f:{},phones:[],extra:{},tags:[],note:'',status:'',next:'',time:''};let any=false;
+  o.dropped=0;const addP=(v,owner)=>splitPhones(v).forEach(n=>{if(isSuspicious(n)){o.dropped++;return}if(!o.phones.some(p=>p.n===n))o.phones.push(mkPhone(n,owner))});
+  map.forEach((m,i)=>{const v=r[i];if(v===''||v===null||v===undefined||m==='yoksay')return;const s=cellStr(v);if(!s)return;any=true;
+    switch(m){
+      case'ad':case'soyad':case'anne':case'baba':o.f[m]=titleCase(s);break;
+      case'il':case'ilce':o.f[m]=titleCase(s);break;
+      case'adsoyad':{const p=titleCase(s).split(' ');o.f.soyad=p.length>1?p.pop():'';o.f.ad=p.join(' ');break}
+      case'dogum':o.f.dogum=s;break;
+      case'tel_kisi':addP(v,'Kişi');break;case'tel_anne':addP(v,'Anne');break;case'tel_baba':addP(v,'Baba');break;case'tel_diger':addP(v,'Diğer');break;
+      case'durum':o.status=matchStatus(s);if(!o.status)o.extra[IMP.headers[i]]=s;break;
+      case'not':o.note=o.note?o.note+'\n'+s:s;break;
+      case'etiket':o.tags.push(...s.split(/[,;]/).map(x=>x.trim()).filter(Boolean));break;
+      case'sonraki':o.next=toIso(v);if(v instanceof Date&&(v.getHours()||v.getMinutes()))o.time=pad(v.getHours())+':'+pad(v.getMinutes());break;
+      case'saat':{if(v instanceof Date)o.time=pad(v.getHours())+':'+pad(v.getMinutes());else if(typeof v==='number'){const m=Math.round(v%1*1440);o.time=pad(Math.floor(m/60))+':'+pad(m%60)}else{const mm=s.match(/(\d{1,2})[:.](\d{2})/);if(mm)o.time=pad(mm[1])+':'+mm[2]}break}
+      case'danisman':o.f.danisman=titleCase(s);break;
+      default:o.extra[IMP.headers[i]]=s}});
+  if(!any)return null;
+  if(!o.phones.length&&!o.f.ad&&!o.f.soyad&&!o.f.anne&&!o.f.baba)return null;
+  return o;
+}
+$('#btnImport').onclick=async()=>{
+  if(!IMP)return;
+  const map=$$('.mapsel').map(s=>s.value),mode=document.querySelector('input[name=mm]:checked').value,defSt=$('#impStatus').value,src=$('#impSrc').value.trim();
+  if(!map.some(m=>m.startsWith('tel_')||['ad','soyad','adsoyad'].includes(m)))return alert('En az bir telefon veya isim sütunu eşleştirilmeli.');
+  const rows=IMP.rows.slice(IMP.hdr+1);$('#btnImport').disabled=true;
+  const nameDob=new Map();C.forEach(c=>{if(c._nk&&c.dogum)nameDob.set(c._nk+'|'+c.dogum,c.id)});
+  let added=0,merged=0,skipped=0,newPh=0,sus=0;const dirty=new Map(),t0=Date.now();
+  for(let i=0;i<rows.length;i++){
+    const o=parseRow(rows[i],map);
+    if(!o){skipped++;continue}
+    const nk=fold([o.f.ad,o.f.soyad].filter(Boolean).join(' '));
+    let target=null;
+    if(mode!=='none'){
+      for(const p of o.phones){const ids=phoneIdx.get(p.n);if(!ids)continue;
+        for(const id of ids){const c=byId.get(id);if(mode==='phone'||!nk||!c._nk||c._nk===nk){target=c;break}}if(target)break}
+      if(!target&&mode==='smart'&&nk&&o.f.dogum){const id=nameDob.get(nk+'|'+o.f.dogum);if(id)target=byId.get(id)}
+    }
+    if(target){
+      for(const k in o.f)if(!target[k]&&o.f[k])target[k]=o.f[k];
+      o.phones.forEach(p=>{if(!target.phones.some(x=>x.n===p.n)){target.phones.push(p);newPh++}});
+      for(const k in o.extra)if(!target.extra[k])target.extra[k]=o.extra[k];
+      target.tags=[...new Set([...(target.tags||[]),...o.tags])];
+      if(o.status&&target.status==='yeni')target.status=o.status;
+      if(o.next&&!target.next){target.next=o.next;target.nextTime=o.time}
+      if(o.note)target.notes.push({id:uid(),ts:Date.now(),channel:'İçe aktarım',phone:'',result:'Not',text:o.note});
+      target.updatedAt=Date.now();index(target);if(!dirty.has(target.id))merged++;dirty.set(target.id,target);
+    } else {
+      const c=Object.assign(newContact(),o.f);c.phones=o.phones;c.extra=o.extra;c.tags=[...new Set(o.tags)];
+      c.status=o.status||defSt;c.next=o.next;c.nextTime=o.next?o.time:'';c.kaynak=src;c.createdAt=t0;
+      if(o.note)c.notes.push({id:uid(),ts:Date.now(),channel:'İçe aktarım',phone:'',result:'Not',text:o.note});
+      C.push(c);index(c);if(c._nk&&c.dogum)nameDob.set(c._nk+'|'+c.dogum,c.id);dirty.set(c.id,c);added++;
+    }
+    sus+=o.dropped;
+    if(i%1500===0){$('#impProg').style.width=(i/rows.length*60)+'%';$('#impMsg').textContent=`İşleniyor ${i.toLocaleString('tr')} / ${rows.length.toLocaleString('tr')}`;await tick()}
+  }
+  $('#impMsg').textContent='Kaydediliyor…';
+  await putChunked([...dirty.values()],(d,t)=>{$('#impProg').style.width=(60+d/t*40)+'%'});
+  $('#impProg').style.width='100%';$('#impMsg').textContent='Tamamlandı';$('#btnImport').disabled=false;
+  $('#impResult').style.display='';
+  $('#impResult').innerHTML=`<h3 style="margin-top:0">✅ İçe aktarma tamamlandı</h3><div class="kv">
+    <span>Yeni kişi</span><b>${added.toLocaleString('tr')}</b><span>Mevcut kayda birleştirilen</span><b>${merged.toLocaleString('tr')}</b>
+    <span>Birleştirmede eklenen yeni numara</span><b>${newPh.toLocaleString('tr')}</b><span>Boş / isimsiz-telefonsuz atlanan satır</span><b>${skipped.toLocaleString('tr')}</b>
+    <span>Otomatik silinen geçersiz numara</span><b class="${sus?'warn':''}">${sus.toLocaleString('tr')}</b></div>
+    <div class="row" style="margin-top:10px"><button class="btn p" id="goList">Kişilere git</button></div>`;
+  fillPlaceFilters();renderList();
+};
+$('#impResult').addEventListener('click',e=>{
+  if(e.target.id==='goList'){resetFilters();showTab('list')}
+  if(e.target.id==='goSus'){resetFilters();V.sp='supheli';$('#fSp').value='supheli';showTab('list')}});
+
+/* ================= DIŞA AKTARMA & YEDEK ================= */
+function exportExcel(list,fname){
+  if(!window.XLSX)return alert('Excel kütüphanesi yüklenemedi.');
+  const join=(c,o)=>c.phones.filter(p=>p.owner===o).map(p=>p.n).join(', ');
+  const extraKeys=[...new Set(list.flatMap(c=>Object.keys(c.extra||{})))];
+  const rows=list.map(c=>{const last=c.notes.length?c.notes.reduce((a,b)=>a.ts>b.ts?a:b):null;const r={
+    'Danışman':c.danisman||'','Ad':c.ad,'Soyad':c.soyad,'Doğum Tarihi':c.dogum,'İl':c.il,'İlçe':c.ilce,'Anne Adı':c.anne,'Baba Adı':c.baba,
+    'Numarası':join(c,'Kişi'),'Anne Tel':join(c,'Anne'),'Baba Tel':join(c,'Baba'),'Diğer Tel':c.phones.filter(p=>!['Kişi','Anne','Baba'].includes(p.owner)).map(p=>p.n).join(', '),
+    'Durum':ST[c.status]?.t||c.status,'Arama Tarihi':fmtD(c.next),'Arama Saati':c.nextTime||'','Aranacak Numara':c.nextPhone||'','Son İletişim':fmtDT(c.lastContact),'Etiketler':(c.tags||[]).join(', '),'Kaynak':c.kaynak,
+    'Not Sayısı':c.notes.length,'Son Not':last?fmtDT(last.ts)+' '+(last.result||'')+' '+(last.text||''):'',
+    'Ulaşılamayan Numaralar':c.phones.filter(p=>p.durum!=='aktif').map(p=>p.n+' ('+PSTAT[p.durum]+')').join(', ')};
+    extraKeys.forEach(k=>r[k]=c.extra?.[k]??'');return r});
+  const notes=[];list.forEach(c=>c.notes.forEach(n=>notes.push({'Kişi':nameOf(c)||'İsimsiz','Görüşen':n.by||'','Telefonlar':c.phones.map(p=>p.n).join(', '),'Tarih':fmtDT(n.ts),'Kanal':n.channel,'Numara':n.phone,'Sonuç':n.result,'Not':n.text})));
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{Ad:''}]),'Kişiler');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(notes.length?notes:[{Kişi:''}]),'Notlar');
+  XLSX.writeFile(wb,fname||('iletisim-takip-'+today()+'.xlsx'));
+}
+$('#expAll').onclick=()=>exportExcel(C);
+/* Filtrelenen kişilerin sadece anne/baba telefonları — her kişi bir satır */
+async function exportParents(){
+  if(!window.XLSX)return alert('Excel kütüphanesi yüklenemedi.');applyFilters();
+  /* Kutucukla seçilen varsa sadece seçilenler, yoksa ekrandaki filtrenin sonucu */
+  const useSel=V.sel.size>0,list=useSel?selList():filtered;
+  const anyFilter=V.q||V.dan||V.status||V.il||V.ilce||V.fu||V.sp||V.tag||V.amin!==''||V.amax!=='';
+  const what=useSel?`kutucukla seçtiğiniz ${list.length.toLocaleString('tr')} kişi`:anyFilter?`filtrelenen ${list.length.toLocaleString('tr')} kişi`:`hiç filtre seçili olmadığı için sistemdeki TÜM ${list.length.toLocaleString('tr')} kişi`;
+  if(!await ask('Veli telefonları aktarılacak: '+what+'. Devam edilsin mi?',{ok:'Excel\'e aktar'}))return;
+  const j=(c,o)=>c.phones.filter(p=>p.owner===o&&p.durum!=='yanlis').map(p=>'0'+p.n).join(', ');
+  const rows=list.map(c=>({'Öğrenci':nameOf(c),'Doğum Tarihi':c.dogum,'Yaş':age(c.dogum),'İl':c.il,'İlçe':c.ilce,
+    'Anne Adı':c.anne,'Anne Tel':j(c,'Anne'),'Baba Adı':c.baba,'Baba Tel':j(c,'Baba'),'Danışman':c.danisman||'','Durum':ST[c.status]?.t||''}))
+    .filter(r=>r['Anne Tel']||r['Baba Tel']);
+  if(!rows.length)return toast('Filtrede anne/baba telefonu olan kişi yok');
+  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:24},{wch:12},{wch:5},{wch:10},{wch:14},{wch:14},{wch:28},{wch:14},{wch:28},{wch:16},{wch:12}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Veli Telefonları');
+  /* 2. sayfa: sadece numaralar — alt alta, tekrarsız, başında 0 olmadan, başlıksız */
+  const uniq=[...new Set(list.flatMap(c=>c.phones.filter(p=>(p.owner==='Anne'||p.owner==='Baba')&&p.durum!=='yanlis'&&p.n.length===10).map(p=>p.n)))];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(uniq.map(n=>[+n])),'Numaralar');
+  const tag=(V.amin!==''||V.amax!=='')?`-yas-${V.amin||0}-${V.amax||'ust'}`:'';
+  XLSX.writeFile(wb,'veli-telefonlari'+(useSel?'-secilen':tag)+'-'+today()+'.xlsx');toast(rows.length.toLocaleString('tr')+' kişi · '+uniq.length.toLocaleString('tr')+' tekil numara aktarıldı');
+}
+$('#expParents').onclick=exportParents;
+$('#expFiltered').onclick=()=>{applyFilters();exportExcel(filtered,'filtrelenen-'+today()+'.xlsx')};
+$('#btnTpl').onclick=()=>{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Danışman','Ad','Soyad','Doğum Tarihi','İl','İlçe','Anne Adı','Baba Adı','Numarası','Anne Tel','Baba Tel','Durum','Not','Etiketler','Arama Tarihi','Arama Saati']]),'Liste');XLSX.writeFile(wb,'iletisim-sablon.xlsx')};
+$('#bkDown').onclick=async()=>{
+  const blob=new Blob([JSON.stringify({app:'iletisim-takip',version:1,exportedAt:new Date().toISOString(),count:C.length,contacts:C.map(clean)})],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='iletisim-yedek-'+today()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  await DB.setMeta('lastBackup',Date.now());renderSettings();
+};
+$('#bkFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let data;try{data=JSON.parse(await f.text())}catch{return alert('Dosya okunamadı.')}
+  if(!data||!Array.isArray(data.contacts))return alert('Geçerli bir yedek dosyası değil.');
+  const mode=document.querySelector('input[name=rm]:checked').value;
+  if(mode==='replace'&&!await ask(`Mevcut ${C.length} kayıt silinip yedekteki ${data.contacts.length} kayıt yüklenecek. Emin misiniz?`,{ok:'Değiştir',danger:true}))return;
+  if(mode==='replace'){const keep=new Set(data.contacts.map(c=>c.id));cloudQueue([],C.map(c=>c.id).filter(id=>!keep.has(id)));await DB.clear();C=[];byId.clear();phoneIdx.clear()}
+  const list=data.contacts.map(c=>Object.assign(newContact(),c));
+  list.forEach(c=>{const old=byId.get(c.id);if(old){unindex(old);C=C.filter(x=>x.id!==c.id)}C.push(c);index(c)});
+  await putChunked(list);const pr=await purgeInvalid(list);fillPlaceFilters();renderList();renderSettings();toast(list.length+' kayıt geri yüklendi'+(pr?' · '+pr+' geçersiz numara silindi':''));
+};
+async function renderSettings(){
+  let est='';try{const e=await navigator.storage.estimate();est=(e.usage/1048576).toFixed(1)+' MB kullanılıyor / ~'+(e.quota/1073741824).toFixed(1)+' GB kota'}catch{est='bilinmiyor'}
+  let per='bilinmiyor';try{per=await navigator.storage.persisted()?'Evet ✅':'Hayır — "izin iste" butonuna basın'}catch{}
+  const lb=await DB.getMeta('lastBackup');
+  $('#stInfo').innerHTML=`<span>Kayıt sayısı</span><b>${C.length.toLocaleString('tr')}</b><span>Not sayısı</span><b>${C.reduce((a,c)=>a+c.notes.length,0).toLocaleString('tr')}</b>
+    <span>Telefon sayısı</span><b>${C.reduce((a,c)=>a+c.phones.length,0).toLocaleString('tr')}</b><span>Depolama</span><b>${est}</b><span>Kalıcı depolama</span><b>${per}</b>`;
+  renderCloudCard();
+  $('#bkInfo').innerHTML=lb?`Son yedek: <b>${fmtDT(lb)}</b>${Date.now()-lb>7*864e5?' <span class="warn">— 7 günden eski, yeni yedek alın</span>':''}`:'<span class="warn">Henüz yedek alınmadı.</span>';
+}
+$('#btnPersist').onclick=async()=>{try{const ok=await navigator.storage.persist();toast(ok?'Kalıcı depolama aktif':'Tarayıcı izin vermedi')}catch{toast('Desteklenmiyor')}renderSettings()};
+$('#btnWipe').onclick=async()=>{if((await ask('Tüm veriler silinecek. Onay için SİL yazın:',{input:true,ok:'Sil',danger:true})||'').trim().toLocaleUpperCase('tr')!=='SİL')return;cloudQueue([],C.map(c=>c.id));await DB.clear();C=[];byId.clear();phoneIdx.clear();V.sel.clear();fillPlaceFilters();renderList();renderSettings();toast('Tüm veriler silindi')};
+
+/* ================= LİSTE OLAYLARI ================= */
+$('#tbody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;
+  if(e.target.classList.contains('rowdel')){(async()=>{const c=byId.get(tr.dataset.id);if(!await ask((nameOf(c)||'Bu kişi')+' ve tüm notları kalıcı olarak silinsin mi?',{ok:'Sil',danger:true}))return;await removeContacts([c.id]);V.sel.delete(c.id);fillPlaceFilters();renderList();toast('Silindi')})();return}
+  if(e.target.classList.contains('rs')){e.target.checked?V.sel.add(tr.dataset.id):V.sel.delete(tr.dataset.id);tr.classList.toggle('sel',e.target.checked);renderBulk();return}
+  openDrawer(tr.dataset.id)});
+$('#selAll').onchange=e=>{filtered.slice(V.page*V.size,(V.page+1)*V.size).forEach(c=>e.target.checked?V.sel.add(c.id):V.sel.delete(c.id));renderList()};
+$$('th[data-s]').forEach(th=>th.onclick=()=>{const s=th.dataset.s;if(V.sort===s)V.dir*=-1;else{V.sort=s;V.dir=s==='last'||s==='notes'?-1:1}renderList()});
+let qT;$('#q').oninput=e=>{clearTimeout(qT);qT=setTimeout(()=>{V.q=e.target.value;V.page=0;renderList()},200)};
+$('#fTag').oninput=e=>{clearTimeout(qT);qT=setTimeout(()=>{V.tag=e.target.value;V.page=0;renderList()},250)};
+$('#fStatus').onchange=e=>{V.status=e.target.value;V.page=0;renderList()};
+$('#fIl').onchange=e=>{V.il=e.target.value;V.ilce='';V.page=0;fillPlaceFilters();renderList()};
+$('#fIlce').onchange=e=>{V.ilce=e.target.value;V.page=0;renderList()};
+$('#fAgeMin').oninput=e=>{V.amin=e.target.value;V.page=0;clearTimeout(qT);qT=setTimeout(renderList,250)};
+$('#fAgeMax').oninput=e=>{V.amax=e.target.value;V.page=0;clearTimeout(qT);qT=setTimeout(renderList,250)};
+$('#fDan').onchange=e=>{V.dan=e.target.value;V.page=0;renderList()};
+$('#fFu').onchange=e=>{V.fu=e.target.value;V.page=0;renderList()};
+$('#fSp').onchange=e=>{V.sp=e.target.value;V.page=0;renderList()};
+$('#stChips').onclick=e=>{const ch=e.target.closest('.chip');if(!ch)return;V.status=ch.dataset.st;$('#fStatus').value=V.status;V.page=0;renderList()};
+function resetFilters(){$('#fAgeMin').value='';$('#fAgeMax').value='';Object.assign(V,{amin:'',amax:'',q:'',dan:'',status:'',il:'',ilce:'',fu:'',sp:'',tag:'',page:0});['#q','#fTag'].forEach(s=>$(s).value='');['#fStatus','#fFu','#fSp'].forEach(s=>$(s).value='');fillPlaceFilters()}
+$('#btnReset').onclick=()=>{resetFilters();renderList()};
+$('#pgSize').onchange=e=>{V.size=+e.target.value;V.page=0;renderList()};
+$('#pgPrev').onclick=()=>{if(V.page>0){V.page--;renderList();scrollTo(0,0)}};
+$('#pgNext').onclick=()=>{if((V.page+1)*V.size<filtered.length){V.page++;renderList();scrollTo(0,0)}};
+const selList=()=>[...V.sel].map(id=>byId.get(id)).filter(Boolean);
+$('#bulkStGo').onclick=async()=>{const l=selList();l.forEach(c=>{c.status=$('#bulkSt').value;c.updatedAt=Date.now()});await putChunked(l);renderList();toast(l.length+' kayıt güncellendi')};
+$('#bulkDanGo').onclick=async()=>{const d=titleCase($('#bulkDan').value);const l=selList();l.forEach(c=>{c.danisman=d;index(c)});await putChunked(l);fillDan();renderList();toast(l.length+' kişiye danışman atandı')};
+$('#bulkDateGo').onclick=async()=>{const d=$('#bulkDate').value,tm=$('#bulkTime').value;const l=selList();l.forEach(c=>{c.next=d;c.nextTime=d?tm:'';c.updatedAt=Date.now()});await putChunked(l);renderList();toast('Takip tarihi verildi')};
+$('#bulkTagGo').onclick=async()=>{const t=$('#bulkTag').value.trim();if(!t)return;const l=selList();l.forEach(c=>{c.tags=[...new Set([...(c.tags||[]),t])];index(c)});await putChunked(l);renderList();toast('Etiket eklendi')};
+$('#bulkParents').onclick=exportParents;
+$('#bulkExp').onclick=()=>exportExcel(selList(),'secilenler-'+today()+'.xlsx');
+$('#bulkDel').onclick=async()=>{if(!await ask(V.sel.size+' kişi ve tüm notları kalıcı olarak silinsin mi?',{ok:'Sil',danger:true}))return;await removeContacts([...V.sel]);V.sel.clear();fillPlaceFilters();renderList()};
+$('#bulkClr').onclick=()=>{V.sel.clear();renderList()};
+$('#btnNew').onclick=async()=>{const c=newContact();c.kaynak='Manuel';c.danisman=meName();C.push(c);await save(c);openDrawer(c.id)};
+
+function showTab(t){$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$$('.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
+  if(t==='list')renderList();if(t==='fu')renderFu();if(t==='set')renderSettings()}
+$$('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+/* ================= ALARM (arama saati gelince yanıp sönme) ================= */
+let dueSig='',seenDue=new Set(),baseTitle=document.title;
+function beep(){try{const a=new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(t=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=880;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.15,a.currentTime+t);o.start(a.currentTime+t);o.stop(a.currentTime+t+.15)})}catch{}}
+function checkDue(){
+  const due=C.filter(c=>c.nextTime&&isDue(c));const sig=due.map(c=>c.id).sort().join();
+  const al=$('#alarm');
+  if(due.length){al.classList.add('on');al.textContent=`🔔 Arama zamanı geldi: ${due.slice(0,4).map(c=>(nameOf(c)||'İsimsiz')+' '+c.nextTime).join(', ')}${due.length>4?' +'+(due.length-4):''} — tıklayın`;document.title=`(${due.length}) 🔔 ${baseTitle}`}
+  else{al.classList.remove('on');document.title=baseTitle}
+  const fresh=due.filter(c=>!seenDue.has(c.id+dueTs(c)));
+  if(fresh.length){beep();try{if(window.Notification&&Notification.permission==='granted')new Notification('Arama zamanı',{body:fresh.map(c=>(nameOf(c)||'İsimsiz')+' — '+c.nextTime).join('\n')})}catch{}}
+  fresh.forEach(c=>seenDue.add(c.id+dueTs(c)));
+  if(sig!==dueSig){dueSig=sig;if($('#tab-list').classList.contains('on'))renderList();if($('#tab-fu').classList.contains('on'))renderFu();
+    if(cur&&!$('#nTxt')?.value)renderDrawer()}
+}
+$('#alarm').onclick=()=>{const due=C.filter(c=>c.nextTime&&isDue(c));if(due.length===1)return openDrawer(due[0].id);showTab('fu')};
+document.addEventListener('click',()=>{try{if(window.Notification&&Notification.permission==='default')Notification.requestPermission()}catch{}},{once:true});
+
+/* ================= BULUT SENKRON (Firebase Firestore) — v2 =================
+   Yapı: 512 paket belgesi (z000…z511). Her pakette o pakete düşen kişiler gzip ile sıkıştırılmış tek bir alanda (z) durur.
+   • 684.000+ kişi sığar (paket başına ~100 KB; Firestore sınırı 1 MB).
+   • Yazma: değişen her paket bir "transaction" ile okunup güncellenir → iki kişi aynı anda farklı kişileri düzenlese de veri kaybolmaz.
+   • Okuma: bu tarayıcı en son ne zaman eşitlendiyse sadece o tarihten sonra değişen paketler indirilir (ücretsiz kotayı korur).
+   • Gönderilemeyen değişiklikler (internet kesildi, sayfa kapandı) hatırlanır ve sonraki açılışta tekrar gönderilir.
+   Çakışmada son güncellenen (updatedAt) kazanır. Yerel IndexedDB önbellek olarak kalır. */
+const SDK='https://www.gstatic.com/firebasejs/10.12.2/';
+const CL={cfg:null,db:null,col:null,user:null,ready:false,unsub:null,pending:new Map(),dirty:new Set(),flushT:null,flushing:false,q:Promise.resolve(),tomb:{},N:512,lastSync:0};
+function bucketOf(id){let h=0;for(let i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))|0;return'z'+String(Math.abs(h)%CL.N).padStart(3,'0')}
+function loadScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>rej(new Error('Firebase kütüphanesi yüklenemedi (internet bağlantısı?)'));document.head.appendChild(e)})}
+function parseCfg(txt){const o={};String(txt||'').replace(/["']?(\w+)["']?\s*:\s*["']([^"']+)["']/g,(_,k,v)=>{o[k]=v;return''});return o.apiKey&&o.projectId?o:null}
+function setCloud(st,cls){const e=$('#cloudPill');e.textContent=st;e.className='pill '+(cls||'');const x=$('#clStatus');if(x)x.textContent=st}
+/* Sıkıştırma: boş alanlar atılır, sonra gzip */
+const PDEF={owner:'Kişi',durum:'aktif',attempts:0,lastTry:null,lastResult:''};
+function slim(c){const o={};for(const k in c){if(k[0]==='_')continue;let v=c[k];
+  if(k==='phones')v=v.map(p=>{const q={};for(const f in p)if(p[f]!==PDEF[f]&&p[f]!==''&&p[f]!=null)q[f]=p[f];return q});
+  if(v===''||v==null||(Array.isArray(v)&&!v.length)||(v&&typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length))continue;o[k]=v}return o}
+const normC=rc=>{const c=Object.assign(newContact(),rc);['phones','notes','tags'].forEach(k=>{if(!Array.isArray(c[k]))c[k]=[]});if(!c.extra)c.extra={};
+  c.phones=c.phones.map(p=>Object.assign({},PDEF,p));['danisman','nextTime','nextPhone','ad','soyad','dogum','il','ilce','anne','baba','next','kaynak'].forEach(k=>{if(c[k]==null)c[k]=''});return c};
+async function gz(obj){const st=new Blob([JSON.stringify(obj)]).stream().pipeThrough(new CompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer())}
+async function ungz(u8){const st=new Blob([u8]).stream().pipeThrough(new DecompressionStream('gzip'));return JSON.parse(await new Response(st).text())}
+async function decodeDoc(d){if(!d||!d.z)return{c:{},d:{}};const o=await ungz(d.z.toUint8Array());o.c=o.c||{};o.d=o.d||{};return o}
+let dirtyT;function saveDirty(){clearTimeout(dirtyT);dirtyT=setTimeout(()=>{DB.setMeta('clDirty',[...CL.dirty]);DB.setMeta('clTomb',CL.tomb)},800)}
+function cloudQueue(list,delIds){
+  if(!CL.cfg)return;
+  const ts=Date.now(),slot=b=>{if(!CL.pending.has(b))CL.pending.set(b,{c:{},d:{}});return CL.pending.get(b)};
+  list.forEach(c=>{slot(bucketOf(c.id)).c[c.id]=slim(c);CL.dirty.add(c.id)});
+  (delIds||[]).forEach(id=>{const p=slot(bucketOf(id));p.c[id]=null;p.d[id]=ts;CL.tomb[id]=ts;CL.dirty.delete(id)});
+  saveDirty();
+  if(CL.ready){setCloud('⏳ Kaydediliyor…','wait');clearTimeout(CL.flushT);CL.flushT=setTimeout(flush,500)}
+}
+async function flush(){
+  if(!CL.ready||CL.flushing||!CL.pending.size)return;CL.flushing=true;
+  const items=[...CL.pending];CL.pending.clear();let done=0;const failed=[];const FS=firebase.firestore;
+  const one=async([b,p])=>{
+    try{
+      await CL.db.runTransaction(async tx=>{
+        const ref=CL.col.doc(b),sn=await tx.get(ref),cur=await decodeDoc(sn.exists?sn.data():null);
+        for(const id in p.c){if(p.c[id]===null){delete cur.c[id];cur.d[id]=p.d[id]}else{const old=cur.c[id];if(!old||(old.updatedAt||0)<=(p.c[id].updatedAt||0))cur.c[id]=p.c[id];delete cur.d[id]}}
+        const z=await gz(cur);if(z.length>1000000)throw new Error('Paket '+b+' 1 MB sınırını aştı');
+        tx.set(ref,{z:FS.Blob.fromUint8Array(z),u:FS.FieldValue.serverTimestamp(),n:Object.keys(cur.c).length,v:2});
+      });
+      for(const id in p.c){if(p.c[id]===null)delete CL.tomb[id];else CL.dirty.delete(id)}
+    }catch(e){failed.push([b,p,e])}
+    done++;if(items.length>3)setCloud(`⏳ Buluta gönderiliyor ${done}/${items.length}`,'wait');
+  };
+  for(let i=0;i<items.length;i+=6)await Promise.all(items.slice(i,i+6).map(one));
+  saveDirty();CL.flushing=false;
+  if(failed.length){
+    failed.forEach(([b,p])=>{const cur=CL.pending.get(b)||{c:{},d:{}};CL.pending.set(b,{c:{...p.c,...cur.c},d:{...p.d,...cur.d}})});
+    const e=failed[0][2];setCloud('⚠ '+failed.length+' paket gönderilemedi: '+(e.code==='permission-denied'?'yetki yok':e.message)+' — tekrar denenecek','err');
+    setTimeout(flush,20000);return}
+  if(CL.pending.size)return flush();
+  setCloud('☁️ Senkron','ok');
+}
+async function onRemote(snap){
+  const firstEver=!CL.lastSync,up=[],del=new Set(),seen=new Set(),older=[];let maxU=CL.lastSync;
+  for(const ch of snap.docChanges()){
+    if(ch.type==='removed')continue;const raw=ch.doc.data({serverTimestamps:'none'});if(!raw.u)continue;
+    maxU=Math.max(maxU,raw.u.toMillis());
+    let d;try{d=await decodeDoc(raw)}catch(e){console.error('paket çözülemedi',ch.doc.id,e);continue}
+    for(const id in d.d){const lc=byId.get(id);if(lc&&(lc.updatedAt||0)<=d.d[id])del.add(id)}
+    for(const id in d.c){seen.add(id);const rc=d.c[id],lc=byId.get(id);
+      if(!lc){if(!CL.tomb[id])up.push(rc)}
+      else if((rc.updatedAt||0)>(lc.updatedAt||0)&&!CL.dirty.has(id))up.push(rc)
+      else if(firstEver&&(lc.updatedAt||0)>(rc.updatedAt||0))older.push(lc)}
+  }
+  if(up.length){const arr=up.map(rc=>{const lc=byId.get(rc.id);if(lc){unindex(lc);Object.assign(lc,normC(rc));index(lc);return lc}const c=normC(rc);C.push(c);index(c);return c});await localPut(arr)}
+  if(del.size)await removeContacts([...del],true);
+  if(!CL.ready){
+    CL.ready=true;
+    // İlk eşitleme: buluta hiç gitmemiş yerel kayıtlar + daha önce gönderilemeyenler + bekleyen silmeler
+    const push=firstEver?C.filter(c=>!seen.has(c.id)).concat(older):[];
+    CL.dirty.forEach(id=>{const c=byId.get(id);if(c)push.push(c)});
+    const uniq=[...new Map(push.map(c=>[c.id,c])).values()],tIds=Object.keys(CL.tomb).filter(id=>!byId.has(id));
+    if(uniq.length||tIds.length){if(uniq.length>50)toast(uniq.length.toLocaleString('tr')+' kayıt buluta gönderiliyor…');cloudQueue(uniq,[]);
+      tIds.forEach(id=>{const b=bucketOf(id),p=CL.pending.get(b)||{c:{},d:{}};p.c[id]=null;p.d[id]=CL.tomb[id];CL.pending.set(b,p)});flush()}
+    else setCloud('☁️ Senkron','ok');
+    if(up.length>50)toast(up.length.toLocaleString('tr')+' kayıt buluttan alındı');
+    if(isAdmin())cleanOldV1();
+  }
+  if(maxU>CL.lastSync){CL.lastSync=maxU;DB.setMeta('clSync',maxU)}
+  if(up.length||del.size){
+    fillPlaceFilters();renderList();if($('#tab-fu').classList.contains('on'))renderFu();
+    if(cur){if(!byId.has(cur.id)){cur=null;$('#drawer').classList.remove('on');$('#ov').classList.remove('on');toast('Açık kişi başka bir yerden silindi')}
+      else if(up.some(r=>r.id===cur.id)&&!$('#drawer').contains(document.activeElement)&&!$('#nTxt')?.value)renderDrawer()}
+  }
+}
+/* Eski (v1, b000…b199) paketleri bir kez temizle — yalnız yönetici */
+async function cleanOldV1(){if(await DB.getMeta('v1Cleaned'))return;try{for(let i=0;i<200;i+=20)await Promise.all(Array.from({length:20},(_,k)=>CL.col.doc('b'+String(i+k).padStart(3,'0')).delete()));DB.setMeta('v1Cleaned',1)}catch(e){console.warn(e)}}
+async function attach(){
+  if(CL.unsub)return;CL.ready=false;
+  CL.lastSync=await DB.getMeta('clSync')||0;CL.dirty=new Set(await DB.getMeta('clDirty')||[]);
+  setCloud(CL.lastSync?'⏳ Değişiklikler alınıyor…':'⏳ İlk eşitleme — tüm veriler alınıyor…','wait');
+  const q=CL.lastSync?CL.col.where('u','>',firebase.firestore.Timestamp.fromMillis(CL.lastSync)):CL.col.where('v','==',2);
+  CL.unsub=q.onSnapshot(sn=>{CL.q=CL.q.then(()=>onRemote(sn)).catch(e=>{console.error(e);setCloud('⚠ '+e.message,'err')})},
+    e=>{setCloud(e.code==='permission-denied'?'⚠ Yetki yok — Firestore kurallarını kontrol edin':'⚠ '+e.message,'err');detach()});
+}
+function detach(){if(CL.unsub){CL.unsub();CL.unsub=null}CL.ready=false}
+/* ---------- Giriş (harita.html tarzı ekran, arka planda Firebase Auth) ----------
+   Danışman listesi: Firestore 'iletisim_ekip' koleksiyonu (belge id = e-posta, {ad, rol}).
+   Yönetici e-postası sabit: admin@<authDomain>. Kurallar sadece bu listedeki hesaplara veri açar. */
+CL.ekip=null;CL.me=null;let ekipReady,ekipResolve;ekipReady=new Promise(r=>ekipResolve=r);
+const adminEmail=()=>'admin@izmirenglishtime.github.io'; /* panel yöneticisi */
+const meName=()=>CL.me&&CL.me.rol!=='admin'?CL.me.ad:'';
+const isAdmin=()=>!!(CL.me&&CL.me.rol==='admin');
+function slugAd(ad){return fold(ad).replace(/[^a-z0-9]/g,'')||'kisi'}
+function showLogin(on){$('#login').classList.toggle('on',on);if(on)setTimeout(()=>($('#lgName').value?$('#lgPass'):$('#lgName')).focus(),50)}
+function renderLoginList(){
+  const sel=$('#lgName'),v=sel.value,list=(CL.ekip||[]).filter(e=>e.rol!=='admin').sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));
+  sel.innerHTML='<option value="">Adınızı seçin…</option>'+list.map(e=>`<option value="${esc(e.id)}">${esc(e.ad)}</option>`).join('')+`<option value="${esc(adminEmail())}">Yönetici (Admin)</option>`;
+  sel.value=v;$('#lgSetup').style.display=(CL.ekip&&!CL.ekip.some(e=>e.rol==='admin'))?'':'none';
+}
+function renderCloudCard(){
+  const on=!!CL.cfg,u=CL.me;
+  $('#clUser').textContent=u?u.ad+(u.rol==='admin'?' (yönetici)':''):'—';
+  $('#clPushAll').style.display=on&&u?'':'none';
+  $('#ekipBox').style.display=isAdmin()?'':'none';
+  const mc=$('#meChip');mc.style.display=u?'':'none';mc.textContent=u?'👤 '+u.ad+' · Çıkış':'';
+  if(FIREBASE_CONFIG){$('#clSetup').style.display='none'}else if(!on)$('#clSetup').open=true;
+  if(!on)$('#clStatus').textContent='Kapalı — veriler sadece bu tarayıcıda';
+  if(isAdmin())$('#ekipList').innerHTML=(CL.ekip||[]).filter(e=>e.rol!=='admin').sort((a,b)=>a.ad.localeCompare(b.ad,'tr')).map(e=>`<div class="row" style="padding:5px 0;border-bottom:1px solid var(--line)"><b style="flex:1">${esc(e.ad)}</b><button class="btn s" data-ekpw="${esc(e.id)}">Şifre değiştir</button><button class="btn s d" data-ekdel="${esc(e.id)}">Sil</button></div>`).join('')||'<p class="muted">Henüz danışman yok.</p>';
+}
+async function resolveMe(u){
+  await ekipReady;
+  if(u.email===adminEmail()){
+    CL.me={ad:'Admin',rol:'admin',email:u.email};
+    if(!CL.ekip.some(e=>e.id===u.email))await CL.db.collection('iletisim_ekip').doc(u.email).set({ad:'Admin',rol:'admin',t:Date.now()});
+    return true}
+  const e=(CL.ekip||[]).find(x=>x.id===u.email);if(!e)return false;
+  CL.me={ad:e.ad,rol:e.rol||'danisman',email:u.email};return true;
+}
+async function cloudStart(){
+  CL.cfg=FIREBASE_CONFIG||await DB.getMeta('fbCfg');CL.tomb=await DB.getMeta('clTomb')||{};
+  $('#clColl').value=await DB.getMeta('fbCol')||CLOUD_COLLECTION;
+  if(!CL.cfg){setCloud('💾 Sadece bu tarayıcı','');renderCloudCard();return}
+  showLogin(true);setCloud('⏳ Bağlanıyor…','wait');
+  try{
+    if(!(window.firebase&&firebase.firestore))for(const f of['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js'])await loadScript(SDK+f);
+    if(!firebase.apps.length)firebase.initializeApp(CL.cfg);
+    CL.db=firebase.firestore();try{await CL.db.enablePersistence({synchronizeTabs:true})}catch{}
+    CL.col=CL.db.collection($('#clColl').value.trim()||CLOUD_COLLECTION);
+    CL.db.collection('iletisim_ekip').onSnapshot(sn=>{
+      CL.ekip=sn.docs.map(d=>({id:d.id,...d.data()}));ekipResolve();renderLoginList();renderCloudCard();fillDan();
+      if(CL.me&&!CL.ekip.some(e=>e.id===CL.me.email)&&CL.me.rol!=='admin'){toast('Erişiminiz kaldırıldı');CL.me=null;detach();renderCloudCard();showLogin(true);$('#lgErr').textContent='İletişim Takip erişimin kaldırıldı.'}
+    },e=>{$('#lgErr').textContent='Ekip listesi alınamadı: '+e.message;ekipResolve()});
+    firebase.auth().onAuthStateChanged(async u=>{
+      if(!u){CL.me=null;detach();renderCloudCard();showLogin(true);$('#lgErr').textContent='Oturum kapalı. Panelden giriş yap.';setCloud('🔒 Giriş gerekli','err');return}
+      if(!await resolveMe(u)){$('#lgErr').textContent='İletişim Takip için yetkin yok. Yöneticinin seni Kullanıcılar bölümünden bu sekmeye eklemesi gerekiyor.';return}
+      $('#lgErr').textContent='';$('#lgPass').value='';showLogin(false);renderCloudCard();attach();renderList();
+    });
+  }catch(e){setCloud('⚠ '+e.message,'err');$('#lgErr').textContent=e.message}
+  renderCloudCard();
+}
+const AUTHERR={'auth/operation-not-allowed':'Firebase\'de E-posta/Şifre girişi açık değil (Authentication → Sign-in method → Email/Password → Enable).','auth/configuration-not-found':'Firebase\'de Authentication henüz etkinleştirilmemiş (Authentication → Get started).','auth/invalid-credential':'Şifre yanlış.','auth/wrong-password':'Şifre yanlış.','auth/invalid-login-credentials':'Şifre yanlış.','auth/user-not-found':'Bu kullanıcı bulunamadı.','auth/too-many-requests':'Çok fazla hatalı deneme — birkaç dakika bekleyin.','auth/weak-password':'Şifre en az 6 karakter olmalı.','auth/email-already-in-use':'Bu hesap zaten var.','auth/network-request-failed':'İnternet bağlantısı yok.'};
+const authMsg=e=>AUTHERR[e.code]||e.message;
+$('#lgBtn').onclick=async()=>{
+  const em=$('#lgName').value,pw=$('#lgPass').value;$('#lgErr').textContent='';
+  if(!em||!pw){$('#lgErr').textContent='Adınızı seçip şifrenizi girin.';return}
+  $('#lgBtn').disabled=true;try{await firebase.auth().signInWithEmailAndPassword(em,pw)}catch(e){$('#lgErr').textContent=authMsg(e)}$('#lgBtn').disabled=false;
+};
+$('#lgPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lgBtn').click()});
+$('#lgName').onchange=()=>$('#lgPass').focus();
+$('#lgSetup').onclick=async e=>{e.preventDefault();
+  const pw=await ask('Yönetici (Admin) için şifre belirleyin (en az 6 karakter). Bu şifreyi unutmayın:',{input:true,ok:'Oluştur'});
+  if(!pw)return;if(pw.length<6)return alertBox('Şifre en az 6 karakter olmalı.');
+  try{await firebase.auth().createUserWithEmailAndPassword(adminEmail(),pw)}catch(er){$('#lgErr').textContent=er.code==='auth/email-already-in-use'?'Yönetici hesabı zaten var — listeden "Yönetici (Admin)" seçip giriş yapın.':authMsg(er)}};
+$('#meChip').onclick=async()=>{if(await ask(CL.me.ad+' olarak çıkış yapılsın mı?',{ok:'Çıkış'}))firebase.auth().signOut()};
+/* Ekip yönetimi (yalnız yönetici): hesaplar ikinci bir Firebase örneğiyle açılır, böylece yönetici oturumu kapanmaz */
+async function createMemberAccount(ad,pw){
+  const app=firebase.apps.find(x=>x.name==='ekip')||firebase.initializeApp(CL.cfg,'ekip'),au=app.auth();
+  try{await au.setPersistence(firebase.auth.Auth.Persistence.NONE)}catch{}
+  const em=slugAd(ad)+'.'+Math.random().toString(36).slice(2,6)+'@'+adminEmail().split('@')[1];
+  await au.createUserWithEmailAndPassword(em,pw);try{await au.signOut()}catch{}
+  await CL.db.collection('iletisim_ekip').doc(em).set({ad,rol:'danisman',t:Date.now()});return em;
+}
+$('#ekAdd').onclick=async()=>{
+  const ad=titleCase($('#ekAd').value),pw=$('#ekPw').value.trim();
+  if(!ad)return alertBox('Ad Soyad girin.');if(pw.length<6)return alertBox('Şifre en az 6 karakter olmalı.');
+  if((CL.ekip||[]).some(e=>fold(e.ad)===fold(ad)))return alertBox(ad+' zaten ekipte.');
+  $('#ekAdd').disabled=true;try{await createMemberAccount(ad,pw);$('#ekAd').value='';$('#ekPw').value='';toast(ad+' eklendi')}catch(e){alertBox(authMsg(e))}$('#ekAdd').disabled=false;
+};
+$('#ekipList').addEventListener('click',async e=>{
+  const pwId=e.target.dataset.ekpw,delId=e.target.dataset.ekdel;if(!pwId&&!delId)return;
+  const m=CL.ekip.find(x=>x.id===(pwId||delId));if(!m)return;
+  if(delId){if(!await ask(m.ad+' ekipten silinsin mi? Artık giriş yapamaz.',{ok:'Sil',danger:true}))return;await CL.db.collection('iletisim_ekip').doc(m.id).delete();toast(m.ad+' silindi');return}
+  const pw=await ask(m.ad+' için yeni şifre (en az 6 karakter):',{input:true,ok:'Kaydet'});if(!pw)return;if(pw.length<6)return alertBox('Şifre en az 6 karakter olmalı.');
+  try{await createMemberAccount(m.ad,pw);await CL.db.collection('iletisim_ekip').doc(m.id).delete();toast(m.ad+' şifresi değiştirildi')}catch(er){alertBox(authMsg(er))}
+});
+$('#clPushAll').onclick=async()=>{if(!await ask(C.length.toLocaleString('tr')+' kayıt buluta gönderilsin mi?',{ok:'Gönder'}))return;
+  cloudQueue(C,[]);flush();toast('Gönderiliyor…')};
+$('#clSave').onclick=async()=>{const cfg=parseCfg($('#clCfg').value);if(!cfg)return alertBox('firebaseConfig okunamadı — en az apiKey ve projectId olmalı.');
+  await DB.setMeta('fbCfg',cfg);await DB.setMeta('fbCol',$('#clColl').value.trim()||CLOUD_COLLECTION);location.reload()};
+$('#clDel').onclick=async()=>{if(!await ask('Bu tarayıcıda bulut bağlantısı kapatılsın mı? (Buluttaki ve buradaki veriler silinmez.)',{ok:'Kapat',danger:true}))return;
+  try{await firebase.auth().signOut()}catch{}await DB.setMeta('fbCfg',null);location.reload()};
+$('#cloudPill').onclick=()=>showTab('set');
+function alertBox(m){return ask(m,{ok:'Tamam'})}
+
+/* ================= BAŞLAT ================= */
+(async()=>{
+  const stOpts=STATUSES.map(s=>`<option value="${s.k}">${s.t}</option>`).join('');
+  $('#fStatus').innerHTML='<option value="">Tüm durumlar</option>'+stOpts;$('#bulkSt').innerHTML=stOpts;$('#impStatus').innerHTML=stOpts;
+  try{await DB.open()}catch(e){document.body.innerHTML='<p style="padding:30px">Tarayıcı veritabanı açılamadı (gizli sekme olabilir).</p>';return}
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch{}
+  C=await DB.all();C.forEach(c=>{c.danisman=c.danisman||'';c.nextTime=c.nextTime||'';c.nextPhone=c.nextPhone||'';c.phones=c.phones||[];c.notes=c.notes||[];c.extra=c.extra||{};c.tags=c.tags||[];index(c)});
+  const pr=await purgeInvalid();
+  fillPlaceFilters();renderList();if(pr)toast(pr.toLocaleString('tr')+' geçersiz/şüpheli numara otomatik silindi');
+  checkDue();setInterval(checkDue,15000);
+  cloudStart();
+})();
+</script>
+</body>
+</html>

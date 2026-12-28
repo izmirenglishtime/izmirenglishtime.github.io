@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Veri aktarma | İzmir Englishtime Panel</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ortak.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="ayar.js"></script>
+<style>
+.adim{display:flex;gap:14px;align-items:flex-start}
+.adim>b{flex:0 0 30px;height:30px;border-radius:50%;background:#e3ecfa;color:#1f4f9f;display:grid;place-items:center}
+.adim>div{flex:1}
+.durum{font-size:14px;margin-top:6px}
+.durum.ok{color:var(--ok)}.durum.err{color:#b3161d}
+#gunluk{background:#0f172a;color:#d7e0f0;border-radius:10px;padding:12px 14px;font:13px/1.6 ui-monospace,Consolas,monospace;min-height:120px;max-height:340px;overflow:auto;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+  <h1>Eski verileri yeni panele aktar</h1>
+  <p class="alt">İletişim Takip ve Bursluluk verilerini eski Firebase projesinden (kutu-oyunu) yeni panel projesine kopyalar. Eski veriler silinmez. Aynı aktarımı tekrar çalıştırmak güvenlidir; kayıtlar çoğalmaz.</p>
+
+  <div class="kart adim"><b>1</b><div><h2>Panel yöneticisi</h2><div class="durum" id="d1">Kontrol ediliyor…</div></div></div>
+
+  <div class="kart adim"><b>2</b><div>
+    <h2>Eski projeye giriş</h2>
+    <p class="alt" style="margin-bottom:10px">Eski İletişim Takip yönetici hesabıyla gir. Bursluluk verileri okunamazsa eski Bursluluk yönetim e-postasıyla tekrar girip yalnızca o adımı çalıştır.</p>
+    <form id="eskiForm" class="izgara" style="align-items:end">
+      <label class="alan">E-posta<input id="eEposta" type="email" value="admin@kutu-oyunu-8769b.firebaseapp.com" autocomplete="username" required></label>
+      <label class="alan">Şifre<input id="eSifre" type="password" autocomplete="current-password" required></label>
+      <div><button class="btn" id="eBtn">Eski projeye giriş yap</button></div>
+    </form>
+    <div class="durum" id="d2"></div>
+  </div></div>
+
+  <div class="kart adim"><b>3</b><div>
+    <h2>Aktar</h2>
+    <div class="arac"><button class="btn" id="aIletisim" disabled>İletişim Takip verilerini aktar</button><button class="btn" id="aBurs" disabled>Bursluluk verilerini aktar</button></div>
+    <div class="durum" id="d3"></div>
+  </div></div>
+
+  <h2>İşlem kaydı</h2>
+  <div id="gunluk" aria-live="polite"></div>
+</main>
+<script>
+const ADMIN='admin@izmirenglishtime.github.io';
+const ESKI_CFG={apiKey:"AIzaSyAk2oK4iQPQFIF5Z-aUCNTBfjP9NyP-GBQ",authDomain:"kutu-oyunu-8769b.firebaseapp.com",projectId:"kutu-oyunu-8769b",storageBucket:"kutu-oyunu-8769b.firebasestorage.app",messagingSenderId:"510806255308",appId:"1:510806255308:web:f49187078c25cac8fec469"};
+firebase.initializeApp(CFG);
+const eskiApp=firebase.initializeApp(ESKI_CFG,'eski');
+const YENI=firebase.firestore(),ESKI=eskiApp.firestore(),eskiAuth=eskiApp.auth();
+const $=id=>document.getElementById(id);
+let yonetici=false,eskiGirildi=false,calisiyor=false;
+function yaz(m){const g=$('gunluk');g.textContent+=new Date().toLocaleTimeString('tr-TR')+'  '+m+'\n';g.scrollTop=g.scrollHeight}
+function durum(id,m,t){const d=$(id);d.textContent=m;d.className='durum'+(t?' '+t:'')}
+function dugmeler(){$('aIletisim').disabled=$('aBurs').disabled=!(yonetici&&eskiGirildi)||calisiyor}
+
+firebase.auth().onAuthStateChanged(u=>{
+  yonetici=!!u&&u.email===ADMIN;
+  durum('d1',yonetici?'Panel yöneticisi olarak girişlisin.':'Bu sayfa için önce aynı tarayıcıda panele “admin” kullanıcısıyla giriş yapmalısın.',yonetici?'ok':'err');
+  dugmeler();
+});
+eskiAuth.setPersistence(firebase.auth.Auth.Persistence.NONE).catch(()=>{});
+$('eskiForm').onsubmit=async e=>{
+  e.preventDefault();$('eBtn').disabled=true;durum('d2','Giriş yapılıyor…');
+  try{
+    await eskiAuth.signInWithEmailAndPassword($('eEposta').value.trim(),$('eSifre').value);
+    $('eSifre').value='';eskiGirildi=true;durum('d2','Eski projeye girildi: '+eskiAuth.currentUser.email,'ok');yaz('Eski proje girişi: '+eskiAuth.currentUser.email);
+  }catch(er){eskiGirildi=false;durum('d2',/credential|password|user-not-found/.test(er.code)?'E-posta veya şifre hatalı.':er.message,'err')}
+  $('eBtn').disabled=false;dugmeler();
+};
+
+/* Bir koleksiyonu olduğu gibi kopyalar. Belge kimlikleri korunur; yeniden çalıştırmak kayıt çoğaltmaz. */
+async function kopyala(kol,{atla,mevcutAtla}={}){
+  yaz(`${kol}: eski projeden okunuyor…`);
+  let s;try{s=await ESKI.collection(kol).get()}catch(e){throw new Error(`${kol} okunamadı (${e.code||e.message}). Bu veriye erişimi olan eski hesapla girip tekrar dene.`)}
+  let docs=s.docs.filter(d=>!(atla&&atla(d)));
+  let mevcut=new Set();
+  if(mevcutAtla){const y=await YENI.collection(kol).get();mevcut=new Set(y.docs.map(d=>d.id))}
+  const atlanan=docs.filter(d=>mevcut.has(d.id)).length;docs=docs.filter(d=>!mevcut.has(d.id));
+  let b=YENI.batch(),n=0,boy=0,yazilan=0;
+  for(const d of docs){
+    const v=d.data(),l=JSON.stringify(v).length;
+    if(n&&(n>=300||boy+l>4e6)){await b.commit();yazilan+=n;yaz(`${kol}: ${yazilan} / ${docs.length} yazıldı`);b=YENI.batch();n=0;boy=0}
+    b.set(YENI.collection(kol).doc(d.id),v);n++;boy+=l;
+  }
+  if(n){await b.commit();yazilan+=n}
+  yaz(`${kol}: tamamlandı. Eski projede ${s.size} belge, ${yazilan} yazıldı${atlanan?`, ${atlanan} yeni projede zaten vardı`:''}.`);
+  return yazilan;
+}
+async function calistir(ad,isler){
+  if(calisiyor)return;calisiyor=true;dugmeler();durum('d3',ad+' aktarılıyor…');
+  try{for(const f of isler)await f();durum('d3',ad+' aktarıldı. Ayrıntılar aşağıda.','ok')}
+  catch(e){durum('d3',e.message,'err');yaz('HATA: '+e.message)}
+  calisiyor=false;dugmeler();
+}
+$('aIletisim').onclick=()=>calistir('İletişim Takip',[()=>kopyala('iletisim_takip',{atla:d=>/^b\d{3}$/.test(d.id)})]);
+$('aBurs').onclick=()=>calistir('Bursluluk',[
+  ()=>kopyala('bursluluk_basvurular',{mevcutAtla:true}),
+  ()=>kopyala('bursluluk_okullar'),
+  ()=>kopyala('bursluluk_ayar')]);
+</script>
+</body>
+</html>
