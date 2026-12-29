@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>İzmir Englishtime Panel</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="ayar.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#2b4c7e;--navy2:#223d66;--blue:#2f68c4;--red:#c4262e;--ink:#26324a;--muted:#5b6880;--line:#dde4ee;--bg:#f3f6fb;--gecis:linear-gradient(135deg,#8fe6d3 0%,#98c8dd 48%,#a3a9e2 100%)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:15px/1.5 Poppins,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #7ea2f0;outline-offset:2px}
+.btn{padding:9px 15px;border-radius:8px;border:1px solid var(--blue);background:var(--blue);color:#fff;font-weight:500}
+.btn:hover{background:#2757a8}
+.btn.ikincil{background:#fff;color:var(--navy);border-color:var(--line)}
+.btn.ikincil:hover{border-color:var(--navy)}
+.btn.sil{background:#fff;color:var(--red);border-color:var(--line)}
+.btn.kucuk{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.55;cursor:default}
+label.alan{display:block;margin-bottom:14px;font-weight:600;font-size:14px}
+label.alan small{display:block;font-weight:400;color:var(--muted)}
+label.alan input,label.alan select,label.alan textarea{display:block;width:100%;margin-top:5px;padding:10px 12px;border:1px solid #c3c9d5;border-radius:8px;background:#fff;font-weight:400}
+.hata{color:#b3161d;font-size:14px;min-height:21px;margin:0 0 8px}
+/* giriş */
+#giris,#yukleniyor{min-height:100%;display:grid;place-items:center;padding:24px;background:var(--gecis)}
+#yukleniyor{color:var(--ink)}
+.girisKutu{width:100%;max-width:440px;background:rgba(255,255,255,.42);border-radius:10px;padding:36px 34px;box-shadow:0 4px 14px rgba(40,70,120,.16)}
+.girisKutu h1{font-size:23px;line-height:1.25;margin:0 0 4px;color:var(--navy)}
+.girisKutu p.alt{margin:0 0 22px}
+.girisKutu .btn{width:100%;padding:12px}
+.baglanti{background:none;border:0;padding:0;color:var(--ink);text-decoration:underline;font-size:13px;margin-top:16px}
+/* panel */
+#panel{display:grid;grid-template-columns:256px 1fr;height:100%}
+#menu{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.marka{padding:18px 18px 14px;font-weight:700;font-size:17px;line-height:1.25;color:var(--navy)}
+.marka span{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+#sekmeler{flex:1;overflow:auto;padding:0 10px 10px}
+#sekmeler h2{font-size:12px;font-weight:600;color:var(--muted);margin:16px 8px 4px}
+#sekmeler button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px}
+#sekmeler button:hover{background:var(--bg)}
+#sekmeler small{float:right;color:var(--muted);font-size:12px;line-height:22px}
+#sekmeler button[aria-current=page]{background:#e3ecfa;color:#1f4f9f;font-weight:600}
+#sekmeler .ok{float:right;color:var(--muted);transition:transform .15s}
+#sekmeler .acik>.ok{transform:rotate(90deg)}
+#sekmeler .altmenu button{padding:6px 10px 6px 26px;font-size:14px;color:var(--muted)}
+#sekmeler .altmenu button[aria-current=page]{background:none;color:#1f4f9f;font-weight:600;box-shadow:inset 3px 0 0 #2f68c4}
+#sekmeler .rozet{float:right;background:#c4262e;color:#fff;border-radius:10px;font-size:11px;padding:0 7px;line-height:18px;margin-top:2px}
+.kim{border-top:1px solid var(--line);padding:12px 18px;font-size:14px}
+.kim b{display:block;overflow-wrap:anywhere}
+.kim button{background:none;border:0;color:#1f4f9f;padding:4px 0;margin-right:14px;text-decoration:underline;font-size:13px}
+#icerik{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
+#ustbar{display:none;background:var(--navy);color:#fff;padding:8px 12px;align-items:center;gap:12px}
+#ustbar button{background:none;border:1px solid #5a6fa0;color:#fff;border-radius:7px;padding:6px 12px}
+#cerceveler{flex:1;position:relative;min-height:0}
+#cerceveler iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.sayfa{flex:1;overflow:auto;padding:28px 32px}
+.karsilama{background:var(--gecis);border-radius:12px;padding:26px 28px;margin-bottom:22px;max-width:1080px}
+.karsilama p{margin:0}
+.rozet{display:inline-block;background:#eaf0fa;border-radius:5px;padding:1px 7px;margin:0 4px 3px 0;font-size:13px}
+.sayfa h1{margin:0 0 4px;font-size:25px;color:var(--navy);line-height:1.25}
+.sayfa>p{margin:0 0 22px;color:var(--muted);max-width:65ch}
+.kartlar{display:grid;grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:12px;max-width:1080px}
+.kartlar button{text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:15px 16px}
+.kartlar button:hover{border-color:var(--navy)}
+.kartlar b{display:block;color:var(--navy);font-size:16px}
+.kartlar span{color:var(--muted);font-size:14px}
+.arac{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:14px}
+.arac input{flex:1;min-width:190px;max-width:340px;padding:9px 12px;border:1px solid #c3c9d5;border-radius:8px}
+.tablo{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 13px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td .islem{display:flex;gap:6px;flex-wrap:wrap;min-width:290px}
+tr.pasif td:not(:last-child){opacity:.5}
+code{font-family:ui-monospace,Consolas,monospace}
+/* pencere */
+dialog{border:0;border-radius:14px;padding:24px 26px;width:min(580px,calc(100vw - 24px));max-height:calc(100vh - 32px);color:var(--ink)}
+dialog::backdrop{background:rgba(12,22,46,.55)}
+dialog h2{margin:0 0 14px;font-size:20px;color:var(--navy)}
+fieldset{border:0;padding:0;margin:0 0 14px}
+legend{font-weight:600;font-size:14px;padding:0;margin-bottom:6px}
+.secim{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:3px 12px}
+.secim label{display:flex;gap:8px;align-items:center;padding:4px 0}
+.son{display:flex;justify-content:flex-end;gap:9px;margin-top:8px;flex-wrap:wrap}
+#bildirim{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 17px;border-radius:9px;z-index:50;max-width:90vw}
+@media(max-width:820px){
+  #panel{display:flex;flex-direction:column}
+  #ustbar{display:flex}
+  #menu{position:fixed;inset:0 auto 0 0;width:min(280px,85vw);z-index:20;transform:translateX(-100%);visibility:hidden}
+  #menu.acik{transform:none;visibility:visible;box-shadow:0 0 0 100vw rgba(12,22,46,.5)}
+  #icerik{flex:1}
+  .sayfa{padding:20px 16px}
+}
+</style>
+</head>
+<body>
+<div id="yukleniyor"><p id="yukMetin">Yükleniyor…</p></div>
+
+<main id="giris" hidden>
+  <form class="girisKutu" id="girisForm">
+    <h1>İzmir Englishtime Panel</h1>
+    <p class="alt">Kullanıcı adın ve şifrenle giriş yap.</p>
+    <label class="alan">Kullanıcı adı<input id="gAd" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label class="alan">Şifre<input id="gSifre" type="password" autocomplete="current-password" required></label>
+    <p class="hata" id="gHata" role="alert"></p>
+    <button class="btn" id="gBtn">Giriş yap</button>
+  </form>
+</main>
+
+<div id="panel" hidden>
+  <nav id="menu" aria-label="Panel menüsü">
+    <div class="marka">İzmir Englishtime<span>Personel paneli</span></div>
+    <div id="sekmeler"></div>
+    <div class="kim"><b id="kimAd"></b><button id="sifreBtn">Şifremi değiştir</button><button id="cikisBtn">Çıkış</button></div>
+  </nav>
+  <div id="icerik">
+    <div id="ustbar"><button id="menuBtn" aria-expanded="false">Menü</button><span id="ustAd"></span></div>
+    <section class="sayfa" id="s-ana"><div class="karsilama"><h1 id="selam"></h1><p id="selamAlt"></p></div><div class="kartlar" id="kartlar"></div></section>
+    <section class="sayfa" id="s-kullanicilar" hidden>
+      <h1>Kullanıcılar</h1>
+      <p>Hesapları buradan açar, hangi sekmeleri göreceklerini seçersin. Yetki değişikliği kişinin ekranına anında yansır.</p>
+      <div class="arac"><input id="kAra" type="search" placeholder="İsim, kullanıcı adı veya şube ara" aria-label="Kullanıcı ara"><button class="btn" id="kYeni">Kullanıcı ekle</button><button class="btn ikincil" id="kToplu">Toplu ekle</button></div>
+      <div class="tablo"><table><thead><tr><th>Ad Soyad</th><th>Kullanıcı adı</th><th>Şube</th><th>Sekmeler</th><th>Son giriş</th><th>İşlem</th></tr></thead><tbody id="kListe"></tbody></table></div>
+    </section>
+    <section class="sayfa" id="s-bos" hidden><h1 id="bosAd"></h1><p id="bosMetin"></p></section>
+    <div id="cerceveler" hidden></div>
+  </div>
+</div>
+
+<dialog id="pencere"></dialog>
+<div id="bildirim" role="status" hidden></div>
+
+<script>
+/* ============ MODÜLLER ============
+   Yeni sayfa hazır olunca: dosyayı index.html ile aynı yere koy, satıra dosya:'ad.html' ekle.
+   dosya yoksa sekme yalnızca yöneticiye "Hazırlanıyor" olarak görünür. id sonradan değişmez. */
+const MODULLER=[
+  {id:'basvuru',ad:'Başvurular',     grup:'Satış',   acik:'Meta ve Google reklamlarından gelen kişiler'},
+  {id:'seviye', ad:'Seviye Tespit',  grup:'Satış',   dosya:'seviye.html', acik:'Sınav, puanlama ve yazdırılabilir sonuç'},
+  {id:'fiyat',  ad:'Fiyatlar',       grup:'Satış',   dosya:'fiyat.html',  acik:'Güncel fiyatlar ve banka taksitleri'},
+  {id:'iletisim',ad:'İletişim Takip', grup:'Satış',   dosya:'iletisim-takip.html', acik:'Aranacak kişiler, notlar ve takip', alt:[
+    {id:'list',ad:'Kişiler',sec:'nav button[data-tab="list"]'},{id:'fu',ad:'Takip Listesi',sec:'nav button[data-tab="fu"]',rozet:'#fuCnt'},
+    {id:'imp',ad:'Excel’den Yükle',sec:'nav button[data-tab="imp"]'},{id:'set',ad:'Yedek ve Ayarlar',sec:'nav button[data-tab="set"]'}]},
+  {id:'bursluluk',ad:'Bursluluk Sınavı',grup:'Satış', dosya:'bursluluk-yonetim.html', acik:'Başvurular, sınav tarihleri ve giriş belgesi', alt:[
+    {id:'basvuru',ad:'Başvurular',sec:'nav button[data-t="basvuru"]'},{id:'sinav',ad:'Sınav Tarihleri',sec:'nav button[data-t="sinav"]'},
+    {id:'okul',ad:'Okul Listesi',sec:'nav button[data-t="okul"]'},{id:'wa',ad:'WhatsApp Mesajı',sec:'nav button[data-t="wa"]'},
+    {id:'belge',ad:'Sınav Giriş Belgesi',sec:'nav button[data-t="belge"]'}]},
+  {id:'ozet',   ad:'Özet Rapor',     grup:'Raporlar',dosya:'ozet.html', acik:'Randevu, teklif, kayıt ve ciro'},
+  {id:'gunluk', ad:'Günlük Rapor',   grup:'Raporlar',acik:'SmartWork öğrenci ve CRM özeti'},
+  {id:'reklam', ad:'Reklam Asistanı',grup:'Raporlar',acik:'Kampanya sonuçları ve öneriler'}
+];
+/* Yeni dosya yükleyince bu değeri değiştir: tarayıcılar modüllerin eski kopyasını göstermez. */
+const SURUM='2026-12-29b';
+const SUBELER=['Alsancak','Karşıyaka','Buca','Gaziemir'];
+const ROLLER={danisman:'Danışman',mudur:'Şube müdürü',egitmen:'Eğitmen',idari:'İdari personel'};
+const ALAN='@izmirenglishtime.github.io', ADMIN='admin'+ALAN;
+
+if(!CFG.apiKey){document.getElementById("yukMetin").textContent="Kurulum tamamlanmadı: ayar.js dosyasına Firebase bilgileri eklenmeli.";throw new Error("ayar.js boş")}
+firebase.initializeApp(CFG);
+const auth=firebase.auth(), db=firebase.firestore();
+const KUL=db.collection('panel_kullanicilar'), GIR=db.collection('panel_giris');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sade=s=>String(s||'').toLocaleLowerCase('tr-TR').replace(/[ıİ]/g,'i').replace(/ş/g,'s').replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ö/g,'o').replace(/ç/g,'c').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const kAdi=s=>sade(s).replace(/[^a-z0-9.]/g,'');
+const adOner=ad=>sade(ad).trim().split(/\s+/).map(x=>x.replace(/[^a-z0-9]/g,'')).filter(Boolean).join('.');
+const rasgele=(n,set)=>[...crypto.getRandomValues(new Uint32Array(n))].map(x=>set[x%set.length]).join('');
+const sifreUret=()=>rasgele(10,'abcdefghjkmnpqrstuvwxyz23456789');
+let ben=null, kullanicilar=[], abonelikler=[], aktif='ana', oturumNo=0;
+
+const HATALAR={'auth/operation-not-allowed':'Firebase’de E-posta/Şifre girişi kapalı. Authentication > Sign-in method bölümünden açılmalı.','auth/configuration-not-found':'Firebase’de Authentication henüz açılmamış.','auth/too-many-requests':'Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene.','auth/network-request-failed':'İnternet bağlantısı kurulamadı.','auth/weak-password':'Şifre en az 8 karakter olmalı.','permission-denied':'Firestore kuralları bu işleme izin vermiyor. Panel kurallarının yayınlandığını kontrol et.'};
+const hataYaz=e=>HATALAR[e.code]||e.message;
+function bildir(m){$('bildirim').textContent=m;$('bildirim').hidden=false;clearTimeout(bildir.t);bildir.t=setTimeout(()=>$('bildirim').hidden=true,3500)}
+function ekran(ad){['yukleniyor','giris','panel'].forEach(x=>$(x).hidden=x!==ad)}
+
+/* ============ GİRİŞ ============ */
+$('girisForm').onsubmit=async e=>{
+  e.preventDefault();$('gHata').textContent='';$('gBtn').disabled=true;
+  try{
+    const ad=kAdi($('gAd').value);let ep=ADMIN;
+    if(ad!=='admin'){const d=ad?await GIR.doc(ad).get():null;if(!d||!d.exists)throw{code:'yok'};ep=d.data().eposta}
+    await auth.signInWithEmailAndPassword(ep,$('gSifre').value);
+    $('gSifre').value='';
+  }catch(er){
+    $('gHata').textContent=['yok','auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials'].includes(er.code)?'Kullanıcı adı veya şifre hatalı.':hataYaz(er);
+  }
+  $('gBtn').disabled=false;
+};
+
+auth.onAuthStateChanged(u=>{
+  const no=++oturumNo;
+  abonelikler.forEach(f=>f());abonelikler=[];ben=null;kullanicilar=[];
+  if(!u){modulleriKapat();if($('pencere').open)$('pencere').close();ekran('giris');return}
+  if(u.email===ADMIN){
+    ben={ad:'Yönetici',rol:'admin',moduller:MODULLER.map(m=>m.id),eposta:u.email};
+    abonelikler.push(KUL.onSnapshot(s=>{kullanicilar=s.docs.map(d=>({eposta:d.id,...d.data()})).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));kullaniciCiz();ekipEsitle()},
+      e=>{$('kListe').innerHTML=`<tr><td colspan="6">${esc(hataYaz(e))}</td></tr>`}));
+    panelAc(no);return;
+  }
+  let ilk=true;
+  abonelikler.push(KUL.doc(u.email).onSnapshot(d=>{
+    const v=d.exists&&d.data();
+    if(!v||!v.aktif){$('gHata').textContent='Bu hesabın panele erişimi yok. Yöneticine başvur.';auth.signOut();return}
+    ben={...v,eposta:u.email};
+    if(ilk){ilk=false;KUL.doc(u.email).update({sonGiris:firebase.firestore.FieldValue.serverTimestamp()}).catch(()=>{});}
+    panelAc(no);
+  },e=>{$('gHata').textContent=hataYaz(e);auth.signOut()}));
+});
+
+function modulleriKapat(){$('cerceveler').innerHTML=''}
+
+/* ============ PANEL ============ */
+const izinli=m=>ben&&ben.moduller.includes(m.id)&&(m.dosya||ben.rol==='admin');
+function panelAc(no){
+  if(no!==oturumNo||!ben)return;
+  document.querySelectorAll('#cerceveler iframe').forEach(f=>{const m=MODULLER.find(x=>x.id===f.dataset.modul);if(!izinli(m))f.remove()});
+  $('kimAd').textContent=ben.ad;$('selam').textContent='Hoş geldin, '+ben.ad.split(' ')[0];
+  const L=MODULLER.filter(izinli);let h='<button data-git="ana">Ana sayfa</button>';
+  [...new Set(L.map(m=>m.grup))].forEach(g=>{h+=`<h2>${esc(g)}</h2>`+L.filter(m=>m.grup===g).map(m=>m.alt?`<button data-git="${m.id}" class="grupbas">${esc(m.ad)}<span class="ok" aria-hidden="true">▸</span></button><div class="altmenu" data-alt="${m.id}" hidden>${m.alt.map(a=>`<button data-git="${m.id}/${a.id}">${esc(a.ad)}<span class="rozet" data-rozet="${m.id}/${a.id}" hidden></span></button>`).join('')}</div>`
+      :`<button data-git="${m.id}">${esc(m.ad)}${m.dosya?'':'<small>Hazırlanıyor</small>'}</button>`).join('')});
+  if(ben.rol==='admin')h+='<h2>Yönetim</h2><button data-git="kullanicilar">Kullanıcılar</button>';
+  $('sekmeler').innerHTML=h;
+  $('kartlar').innerHTML=L.map(m=>`<button data-git="${m.id}"><b>${esc(m.ad)}</b><span>${esc(m.acik)}</span></button>`).join('')||'<p>Hesabın hazır. Yeni bölümler açıldıkça burada görünecek.</p>';
+  $('selamAlt').textContent=ben.rol==='admin'?'Önce Kullanıcılar bölümünden ekibinin hesaplarını aç.':[ROLLER[ben.rol],(ben.subeler||[]).join(', ')].filter(Boolean).join(' · ');
+  ekran('panel');adrestenGit();
+  if(ben.ilkSifre&&!$('pencere').open)sifrePenceresi(true);
+}
+function adrestenGit(){
+  if(!ben)return;
+  const h=decodeURIComponent(location.hash.slice(1)),[mid,aid]=h.split('/'),m=MODULLER.find(x=>x.id===mid);
+  goster(m?m.id:h||'ana',m?aid:null);
+}
+function goster(id,altId){
+  const m=MODULLER.find(x=>x.id===id);
+  if(m?!izinli(m):!(id==='kullanicilar'&&ben.rol==='admin'))id='ana';
+  aktif=id;const mod=MODULLER.find(x=>x.id===id);
+  $('s-ana').hidden=id!=='ana';$('s-kullanicilar').hidden=id!=='kullanicilar';$('cerceveler').hidden=!(mod&&mod.dosya);$('s-bos').hidden=!mod||!!mod.dosya;
+  if(mod&&!mod.dosya){$('bosAd').textContent=mod.ad;$('bosMetin').textContent=mod.acik+'. Bu bölüm hazırlanıyor; personel henüz görmüyor.'}
+  if(mod&&mod.dosya){
+    const k=mod.id;let f=document.querySelector(`#cerceveler iframe[data-k="${k}"]`);
+    if(f&&f.dataset.modul!==mod.id){f.remove();f=null}
+    if(!f){f=document.createElement('iframe');f.dataset.k=k;f.dataset.modul=mod.id;f.title=mod.ad;f.allow='clipboard-write';f.src=mod.dosya+'?v='+SURUM;
+      if(mod.alt)f.addEventListener('load',()=>altBagla(f,mod));$('cerceveler').append(f)}
+    document.querySelectorAll('#cerceveler iframe').forEach(x=>x.hidden=x!==f);
+    if(mod.alt&&altId){f.dataset.istenen=altId;if(f.dataset.hazir)altAc(f,mod)}
+  }
+  document.querySelectorAll('#sekmeler .altmenu').forEach(d=>{const a=d.dataset.alt===id;d.hidden=!a;d.previousElementSibling.classList.toggle('acik',a);d.previousElementSibling.setAttribute('aria-expanded',a);if(!a)d.querySelectorAll('[aria-current]').forEach(b=>b.removeAttribute('aria-current'))});
+  document.querySelectorAll('#sekmeler button:not(.altmenu button)').forEach(b=>b.dataset.git===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  const fa=mod&&mod.alt&&document.querySelector(`#cerceveler iframe[data-k="${mod.id}"]`);if(fa&&fa._esitle)fa._esitle();
+  const ad=mod?mod.ad:id==='kullanicilar'?'Kullanıcılar':'Ana sayfa';
+  $('ustAd').textContent=ad;document.title=ad+' | İzmir Englishtime Panel';
+  menuAc(false);
+}
+/* Alt menülü modüller: modülün kendi sekme çubuğu gizlenir, sekmeler sol menüden açılır. */
+function altBagla(f,mod){
+  let d;try{d=f.contentDocument}catch(e){return}if(!d||!d.body)return;
+  const st=d.createElement('style');st.textContent='nav{display:none!important}';d.head.appendChild(st);
+  f.dataset.hazir='1';
+  const esitle=()=>{
+    if(aktif!==mod.id)return;
+    mod.alt.forEach(a=>{
+      const el=d.querySelector(a.sec),b=document.querySelector(`#sekmeler [data-git="${mod.id}/${a.id}"]`);
+      if(b){el&&el.classList.contains('on')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}
+      if(a.rozet){const r=d.querySelector(a.rozet),z=document.querySelector(`[data-rozet="${mod.id}/${a.id}"]`);
+        if(z){const t=r&&r.style.display!=='none'?r.textContent.trim():'';z.textContent=t;z.hidden=!t}}
+    });
+  };
+  f._esitle=esitle;
+  new MutationObserver(esitle).observe(d.body,{subtree:true,attributes:true,attributeFilter:['class','style'],childList:true,characterData:true});
+  altAc(f,mod);esitle();
+}
+function altAc(f,mod){
+  const a=mod.alt.find(x=>x.id===f.dataset.istenen);delete f.dataset.istenen;
+  if(a){try{const el=f.contentDocument.querySelector(a.sec);if(el)el.click()}catch(e){}}
+  if(f._esitle)f._esitle();
+}
+function menuAc(a){$('menu').classList.toggle('acik',a);$('menuBtn').setAttribute('aria-expanded',a)}
+$('menuBtn').onclick=()=>menuAc(!$('menu').classList.contains('acik'));
+$('icerik').addEventListener('click',e=>{if(!e.target.closest('#menuBtn'))menuAc(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menuAc(false)});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-git]');if(!b)return;
+  /* Alt menülü başlık: modül zaten açıksa yalnızca alt menüyü aç/kapat */
+  if(b.classList.contains('grupbas')&&aktif===b.dataset.git){
+    const d=document.querySelector(`#sekmeler [data-alt="${b.dataset.git}"]`);
+    if(d){d.hidden=!d.hidden;b.classList.toggle('acik',!d.hidden);b.setAttribute('aria-expanded',!d.hidden)}
+    return;
+  }
+  if(location.hash.slice(1)===b.dataset.git)goster(b.dataset.git);else location.hash=b.dataset.git;
+});
+window.addEventListener('hashchange',adrestenGit);
+$('cikisBtn').onclick=()=>auth.signOut();
+$('sifreBtn').onclick=()=>sifrePenceresi(false);
+
+/* ============ PENCERE ============ */
+function pencere(html,dugme,islem,zorunlu){
+  const p=$('pencere');
+  p.innerHTML=`<form>${html}<p class="hata" role="alert"></p><div class="son">${zorunlu?'<button type="button" class="btn ikincil" data-cik>Çıkış yap</button>':`<button type="button" class="btn ikincil" data-kapat>${dugme?'Vazgeç':'Kapat'}</button>`}${dugme?`<button class="btn">${dugme}</button>`:''}</div></form>`;
+  const f=p.querySelector('form');
+  p.oncancel=e=>{if(zorunlu)e.preventDefault()};
+  const k=f.querySelector('[data-kapat]');if(k)k.onclick=()=>p.close();
+  const c=f.querySelector('[data-cik]');if(c)c.onclick=()=>auth.signOut();
+  f.onsubmit=async e=>{
+    e.preventDefault();if(!dugme){p.close();return}
+    const b=f.querySelector('.son .btn:last-child'),h=f.querySelector('.hata');h.textContent='';b.disabled=true;
+    try{if(await islem(f)!==false)p.close()}catch(er){h.textContent=hataYaz(er)}
+    b.disabled=false;
+  };
+  if(!p.open)p.showModal();
+  return f;
+}
+const sifreAlanlari=e=>`<label class="alan">${e}<small>En az 8 karakter</small><input name="s1" type="password" autocomplete="new-password" minlength="8" required></label><label class="alan">${e} (tekrar)<input name="s2" type="password" autocomplete="new-password" required></label>`;
+function sifreOku(){
+  const f=$('pencere').querySelector('form'),s=f.s1.value;
+  if(s.length<8)throw new Error('Şifre en az 8 karakter olmalı.');
+  if(s!==f.s2.value)throw new Error('İki şifre aynı değil.');return s;
+}
+function sifrePenceresi(zorunlu){
+  pencere(`<h2>${zorunlu?'Kendi şifreni belirle':'Şifremi değiştir'}</h2>${zorunlu?'<p>Devam etmek için sana verilen geçici şifreyi değiştir.</p>':''}
+    <label class="alan">${zorunlu?'Geçici şifre':'Şu anki şifre'}<input name="eski" type="password" autocomplete="current-password" required></label>${sifreAlanlari('Yeni şifre')}`,'Şifreyi kaydet',async f=>{
+    const y=sifreOku(),u=auth.currentUser;
+    if(y===f.eski.value)throw new Error('Yeni şifre eskisinden farklı olmalı.');
+    try{await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,f.eski.value))}
+    catch(e){throw new Error(/credential|password/.test(e.code)?'Şu anki şifre yanlış.':hataYaz(e))}
+    await u.updatePassword(y);
+    if(ben.rol!=='admin')await KUL.doc(u.email).update({ilkSifre:false});
+    bildir('Şifren değişti');
+  },zorunlu);
+}
+
+/* ============ KULLANICI YÖNETİMİ ============ */
+/* İletişim Takip kendi ekip listesini (iletisim_ekip) kullanır. Liste, İletişim Takip yetkisi olan
+   aktif kullanıcılarla otomatik eşitlenir; yönetici paneli açtığında ve kullanıcılar değiştiğinde çalışır. */
+let ekipZaman;
+function ekipEsitle(){clearTimeout(ekipZaman);ekipZaman=setTimeout(async()=>{try{
+  const E=db.collection('iletisim_ekip'),s=await E.get(),mevcut=new Map(s.docs.map(d=>[d.id,d.data()])),b=db.batch();let n=0;
+  const ist=new Map(kullanicilar.filter(k=>k.aktif&&(k.moduller||[]).includes('iletisim')).map(k=>[k.eposta,k.ad]));
+  ist.forEach((ad,id)=>{const o=mevcut.get(id);if(!o||o.ad!==ad||o.rol!=='danisman'){b.set(E.doc(id),{ad,rol:'danisman',t:Date.now()});n++}});
+  mevcut.forEach((v,id)=>{if(id!==ADMIN&&!ist.has(id)){b.delete(E.doc(id));n++}});
+  if(n)await b.commit();
+}catch(e){console.warn('İletişim ekibi eşitlenemedi',e)}},800)}
+const tarih=t=>t&&t.toDate?t.toDate().toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'Henüz girmedi';
+function kullaniciCiz(){
+  const q=sade($('kAra').value);
+  const L=kullanicilar.filter(k=>sade(k.ad+' '+k.kullaniciAdi+' '+k.subeler.join(' ')).includes(q));
+  $('kListe').innerHTML=L.map(k=>`<tr class="${k.aktif?'':'pasif'}" data-e="${esc(k.eposta)}"><td><b>${esc(k.ad)}</b><br>${esc(ROLLER[k.rol]||'')}${k.aktif?'':'<br>Kapalı'}</td><td><code>${esc(k.kullaniciAdi)}</code></td><td>${esc(k.subeler.join(', ')||'—')}</td><td>${MODULLER.filter(m=>k.moduller.includes(m.id)).map(m=>`<span class="rozet">${esc(m.ad)}</span>`).join('')||'Yok'}</td><td>${esc(tarih(k.sonGiris))}</td>
+    <td><div class="islem"><button class="btn ikincil kucuk" data-i="duzenle">Düzenle</button><button class="btn ikincil kucuk" data-i="sifre">Şifre sıfırla</button><button class="btn sil kucuk" data-i="durum">${k.aktif?'Erişimi kapat':'Erişimi aç'}</button></div></td></tr>`).join('')
+    ||`<tr><td colspan="6">${kullanicilar.length?'Aramaya uyan kullanıcı yok.':'Henüz kullanıcı yok. İlk hesabı “Kullanıcı ekle” ile aç.'}</td></tr>`;
+}
+$('kAra').oninput=kullaniciCiz;
+const modulSecimi=s=>`<fieldset><legend>Göreceği sekmeler</legend><div class="secim">${MODULLER.map(m=>`<label><input type="checkbox" name="mod" value="${m.id}" ${s.includes(m.id)?'checked':''}>${esc(m.ad)}</label>`).join('')}</div></fieldset>`;
+const rolSecimi=r=>`<label class="alan">Görevi<select name="rol">${Object.entries(ROLLER).map(([k,v])=>`<option value="${k}" ${k===r?'selected':''}>${v}</option>`).join('')}</select></label>`;
+const subeSecimi=s=>`<fieldset><legend>Şubesi</legend><div class="secim">${SUBELER.map(x=>`<label><input type="checkbox" name="sube" value="${x}" ${s.includes(x)?'checked':''}>${x}</label>`).join('')}</div></fieldset>`;
+const secilen=(f,ad='mod')=>[...f.querySelectorAll(`[name=${ad}]:checked`)].map(x=>x.value);
+
+/* Hesap ikinci bir Firebase örneğinde açılır; yöneticinin oturumu kapanmaz. */
+async function hesapAc(ka,sifre){
+  const app=firebase.apps.find(a=>a.name==='hesap')||firebase.initializeApp(CFG,'hesap'),au=app.auth();
+  await au.setPersistence(firebase.auth.Auth.Persistence.NONE);
+  const ep=ka+'.'+rasgele(6,'abcdefghijkmnpqrstuvwxyz23456789')+ALAN;
+  await au.createUserWithEmailAndPassword(ep,sifre);await au.signOut();return ep;
+}
+async function kullaniciOlustur(k){
+  if(k.kullaniciAdi.length<3||k.kullaniciAdi==='admin')throw new Error('Kullanıcı adı en az 3 karakter olmalı ve “admin” olamaz.');
+  if((await GIR.doc(k.kullaniciAdi).get()).exists)throw new Error(`“${k.kullaniciAdi}” kullanıcı adı zaten var.`);
+  const sifre=sifreUret(),ep=await hesapAc(k.kullaniciAdi,sifre),b=db.batch();
+  const kayit={...k,aktif:true,ilkSifre:true,olusturma:firebase.firestore.FieldValue.serverTimestamp()};
+  b.set(KUL.doc(ep),kayit);b.set(GIR.doc(k.kullaniciAdi),{eposta:ep});await b.commit();
+  return{ad:k.ad,kullaniciAdi:k.kullaniciAdi,sifre};
+}
+const adres=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+function bilgiGoster(L,hatalar=[]){
+  const metin=L.map(x=>`${x.ad}\nAdres: ${adres()}\nKullanıcı adı: ${x.kullaniciAdi}\nGeçici şifre: ${x.sifre}`).join('\n\n');
+  const f=pencere(`<h2>${L.length} giriş bilgisi hazır</h2><p>Geçici şifreler bir daha gösterilmez. Kişi ilk girişte kendi şifresini belirler.</p>${hatalar.length?`<p class="hata">Eklenemeyenler:<br>${hatalar.map(esc).join('<br>')}</p>`:''}
+    <div class="tablo"><table><tr><th>Ad Soyad</th><th>Kullanıcı adı</th><th>Geçici şifre</th></tr>${L.map(x=>`<tr><td>${esc(x.ad)}</td><td><code>${esc(x.kullaniciAdi)}</code></td><td><code>${esc(x.sifre)}</code></td></tr>`).join('')}</table></div>
+    <div class="son"><button type="button" class="btn ikincil" data-tablo>Tablo olarak kopyala</button><button type="button" class="btn" data-kopya>Mesaj olarak kopyala</button></div>`);
+  const kopyala=async m=>{try{await navigator.clipboard.writeText(m);bildir('Kopyalandı')}catch(e){bildir('Kopyalanamadı. Tablodan seçerek kopyala.')}};
+  f.querySelector('[data-kopya]').onclick=()=>kopyala(metin);
+  f.querySelector('[data-tablo]').onclick=()=>kopyala(['Ad Soyad\tKullanıcı adı\tGeçici şifre',...L.map(x=>[x.ad,x.kullaniciAdi,x.sifre].join('\t'))].join('\n'));
+  return false;
+}
+$('kYeni').onclick=()=>{
+  const f=pencere(`<h2>Kullanıcı ekle</h2><label class="alan">Ad Soyad<input name="ad" required></label><label class="alan">Kullanıcı adı<input name="ka" autocapitalize="none" spellcheck="false" required></label>
+    ${rolSecimi()}${subeSecimi([])}${modulSecimi([])}`,'Hesabı aç',async f=>{
+      const mod=secilen(f),sube=secilen(f,'sube');if(!sube.length)throw new Error('En az bir şube seç.');
+      return bilgiGoster([await kullaniciOlustur({ad:f.ad.value.trim(),kullaniciAdi:kAdi(f.ka.value),rol:f.rol.value,subeler:sube,moduller:mod})]);
+    });
+  let elle=false;f.ka.oninput=()=>elle=true;f.ad.oninput=()=>{if(!elle)f.ka.value=adOner(f.ad.value)};
+};
+$('kToplu').onclick=()=>pencere(`<h2>Toplu ekle</h2><label class="alan">Personel listesi<small>Her satıra bir kişi. Excel’den Ad Soyad, Şube ve Görev sütunlarını kopyalayıp yapıştırabilirsin. Şube veya görev yazmayanlara alttaki seçimler uygulanır.</small><textarea name="liste" rows="8" required placeholder="Ad Soyad, Şube, Görev"></textarea></label>${rolSecimi()}${subeSecimi([])}${modulSecimi([])}`,'Hesapları aç',async f=>{
+  const mod=secilen(f),sube=secilen(f,'sube'),rol=f.rol.value,ok=[],hata=[],h=f.querySelector('.hata'),kisiler=[];
+  for(const satir of f.liste.value.split('\n')){
+    const p=satir.split(/[\t;,]/).map(x=>x.replace(/\s+/g,' ').trim());if(!p[0]||sade(p[0])==='ad soyad')continue;
+    const s=(p[1]||'').split(/[\/+]/).map(x=>x.trim()).filter(Boolean),bul=s.map(x=>SUBELER.find(y=>sade(y)===sade(x)));
+    const r=p[2]?Object.keys(ROLLER).find(k=>sade(ROLLER[k])===sade(p[2])):rol;
+    if(bul.includes(undefined))hata.push(`${p[0]}: “${p[1]}” şubesi tanınmadı`);
+    else if(!r)hata.push(`${p[0]}: “${p[2]}” görevi tanınmadı`);
+    else if(!bul.length&&!sube.length)hata.push(`${p[0]}: şube yok`);
+    else kisiler.push({ad:p[0],kullaniciAdi:adOner(p[0]),rol:r,subeler:bul.length?bul:sube,moduller:mod});
+  }
+  for(const k of kisiler){h.textContent=`${ok.length+1} / ${kisiler.length} açılıyor…`;try{ok.push(await kullaniciOlustur(k))}catch(e){hata.push(k.ad+': '+hataYaz(e))}}
+  if(!ok.length)throw new Error(hata.join(' · ')||'Listede kişi yok.');
+  return bilgiGoster(ok,hata);
+});
+$('kListe').onclick=e=>{
+  const i=e.target.dataset.i;if(!i)return;
+  const k=kullanicilar.find(x=>x.eposta===e.target.closest('tr').dataset.e);if(!k)return;
+  if(i==='duzenle')pencere(`<h2>${esc(k.ad)}</h2>${rolSecimi(k.rol)}${subeSecimi(k.subeler)}${modulSecimi(k.moduller)}`,'Kaydet',async f=>{
+    const y={rol:f.rol.value,subeler:secilen(f,'sube'),moduller:secilen(f)},b=db.batch();
+    b.update(KUL.doc(k.eposta),y);await b.commit();bildir('Kaydedildi');
+  });
+  if(i==='durum')pencere(`<h2>${esc(k.ad)}</h2><p>${k.aktif?'Erişimi kapatılsın mı? Açık oturumu hemen kapanır, eklediği veriler silinmez.':'Erişimi yeniden açılsın mı?'}</p>`,k.aktif?'Erişimi kapat':'Erişimi aç',async()=>{
+    const y={aktif:!k.aktif},b=db.batch();b.update(KUL.doc(k.eposta),y);await b.commit();
+  });
+  if(i==='sifre')pencere(`<h2>${esc(k.ad)}</h2><p>Yeni bir geçici şifre oluşturulsun mu? Eski şifresi çalışmaz.</p>`,'Yeni şifre oluştur',async()=>{
+    const sifre=sifreUret(),ep=await hesapAc(k.kullaniciAdi,sifre),b=db.batch(),{eposta,...v}=k;v.ilkSifre=true;
+    b.set(KUL.doc(ep),v);b.delete(KUL.doc(eposta));b.set(GIR.doc(k.kullaniciAdi),{eposta:ep});await b.commit();
+    return bilgiGoster([{ad:k.ad,kullaniciAdi:k.kullaniciAdi,sifre}]);
+  });
+};
+</script>
+</body>
+</html>
