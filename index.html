@@ -252,7 +252,7 @@ function goster(id,altId){
     document.querySelectorAll('#cerceveler iframe').forEach(x=>x.hidden=x!==f);
     if(mod.alt&&altId){f.dataset.istenen=altId;if(f.dataset.hazir)altAc(f,mod)}
   }
-  document.querySelectorAll('#sekmeler .altmenu').forEach(d=>{const a=d.dataset.alt===id;d.hidden=!a;d.previousElementSibling.classList.toggle('acik',a);if(!a)d.querySelectorAll('[aria-current]').forEach(b=>b.removeAttribute('aria-current'))});
+  document.querySelectorAll('#sekmeler .altmenu').forEach(d=>{const a=d.dataset.alt===id;d.hidden=!a;d.previousElementSibling.classList.toggle('acik',a);d.previousElementSibling.setAttribute('aria-expanded',a);if(!a)d.querySelectorAll('[aria-current]').forEach(b=>b.removeAttribute('aria-current'))});
   document.querySelectorAll('#sekmeler button:not(.altmenu button)').forEach(b=>b.dataset.git===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   const fa=mod&&mod.alt&&document.querySelector(`#cerceveler iframe[data-k="${mod.id}"]`);if(fa&&fa._esitle)fa._esitle();
   const ad=mod?mod.ad:id==='kullanicilar'?'Kullanıcılar':'Ana sayfa';
@@ -288,6 +288,12 @@ $('icerik').addEventListener('click',e=>{if(!e.target.closest('#menuBtn'))menuAc
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menuAc(false)});
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-git]');if(!b)return;
+  /* Alt menülü başlık: modül zaten açıksa yalnızca alt menüyü aç/kapat */
+  if(b.classList.contains('grupbas')&&aktif===b.dataset.git){
+    const d=document.querySelector(`#sekmeler [data-alt="${b.dataset.git}"]`);
+    if(d){d.hidden=!d.hidden;b.classList.toggle('acik',!d.hidden);b.setAttribute('aria-expanded',!d.hidden)}
+    return;
+  }
   if(location.hash.slice(1)===b.dataset.git)goster(b.dataset.git);else location.hash=b.dataset.git;
 });
 window.addEventListener('hashchange',adrestenGit);
