@@ -205,11 +205,11 @@ const parseDateCiro = v => {
   if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0,10);
 
   // "07.07.2026" veya "07/07/2026" (gün/ay/yıl — 4 haneli yıl)
-  let m = s.match(/^(\d{1,2})[\/\.](\d{1,2})[\/\.](\d{4})$/);
+  let m = s.match(/^(\d{1,2})[\/\.](\d{1,2})[\/\.](\d{4})(?:[ T]|$)/);  // sonda saat olabilir: 29.12.2026 20:36
   if(m) return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
 
   // "8/22/26" veya "8/22/2026" (M/D/YY veya M/D/YYYY — ABD formatı)
-  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:[ T]|$)/);
   if(m){
     let y = parseInt(m[3]);
     if(y < 100) y += 2000;
