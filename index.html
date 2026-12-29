@@ -159,6 +159,8 @@ const MODULLER=[
   {id:'gunluk', ad:'Günlük Rapor',   grup:'Raporlar',acik:'SmartWork öğrenci ve CRM özeti'},
   {id:'reklam', ad:'Reklam Asistanı',grup:'Raporlar',acik:'Kampanya sonuçları ve öneriler'}
 ];
+/* Yeni dosya yükleyince bu değeri değiştir: tarayıcılar modüllerin eski kopyasını göstermez. */
+const SURUM='2026-12-29b';
 const SUBELER=['Alsancak','Karşıyaka','Buca','Gaziemir'];
 const ROLLER={danisman:'Danışman',mudur:'Şube müdürü',egitmen:'Eğitmen',idari:'İdari personel'};
 const ALAN='@izmirenglishtime.github.io', ADMIN='admin'+ALAN;
@@ -247,7 +249,7 @@ function goster(id,altId){
   if(mod&&mod.dosya){
     const k=mod.id;let f=document.querySelector(`#cerceveler iframe[data-k="${k}"]`);
     if(f&&f.dataset.modul!==mod.id){f.remove();f=null}
-    if(!f){f=document.createElement('iframe');f.dataset.k=k;f.dataset.modul=mod.id;f.title=mod.ad;f.allow='clipboard-write';f.src=mod.dosya;
+    if(!f){f=document.createElement('iframe');f.dataset.k=k;f.dataset.modul=mod.id;f.title=mod.ad;f.allow='clipboard-write';f.src=mod.dosya+'?v='+SURUM;
       if(mod.alt)f.addEventListener('load',()=>altBagla(f,mod));$('cerceveler').append(f)}
     document.querySelectorAll('#cerceveler iframe').forEach(x=>x.hidden=x!==f);
     if(mod.alt&&altId){f.dataset.istenen=altId;if(f.dataset.hazir)altAc(f,mod)}
