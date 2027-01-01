@@ -209,13 +209,16 @@ const MODULLER=[
     {id:'basvuru',ad:'Başvurular',sec:'nav button[data-t="basvuru"]'},{id:'sinav',ad:'Sınav Tarihleri',sec:'nav button[data-t="sinav"]'},
     {id:'okul',ad:'Okul Listesi',sec:'nav button[data-t="okul"]'},{id:'wa',ad:'WhatsApp Mesajı',sec:'nav button[data-t="wa"]'},
     {id:'belge',ad:'Sınav Giriş Belgesi',sec:'nav button[data-t="belge"]'}]},
+  {id:'prim',   ad:'Prim & Hedefler',grup:'Satış',   dosya:'prim.html', acik:'Şube ve danışman hedefleri, anlık prim ve sıralama', alt:[
+    {id:'ozet',ad:'Hedef Durumu',sec:'nav button[data-t="ozet"]'},{id:'siralama',ad:'Sıralama',sec:'nav button[data-t="siralama"]'},
+    {id:'benim',ad:'Benim Primim',sec:'nav button[data-t="benim"]'},{id:'tablo',ad:'Prim Tablosu',sec:'nav button[data-t="tablo"]',yonetici:'admin'}]},
   {id:'ozet',   ad:'Özet Rapor',     grup:'Raporlar',dosya:'ozet.html', acik:'Randevu, teklif, kayıt ve ciro'},
   {id:'gunluk', ad:'Günlük Rapor',   grup:'Raporlar',acik:'SmartWork öğrenci ve CRM özeti'},
-  {id:'reklam', ad:'Reklam Asistanı',grup:'Raporlar',acik:'Kampanya sonuçları ve öneriler'},
+  {id:'reklam', ad:'Reklam Asistanı',grup:'Raporlar',dosya:'reklam.html',acik:'Şube ve referans kanalına göre kayıt ve ciro'},
   {id:'egitim', ad:'Eğitim',         grup:'Akademik',  dosya:'egitim.html', acik:'Öğrenciler, bekleyenler, sınıf açılışı ve ders programı', alt:[
     {id:'ogrenci',ad:'Öğrenciler',sec:'nav button[data-t="ogrenci"]'},{id:'acilis',ad:'Sınıf Açılışı',sec:'nav button[data-t="acilis"]'},
     {id:'telafi',ad:'Telafi',sec:'nav button[data-t="telafi"]'},{id:'duyuru',ad:'Duyuru',sec:'nav button[data-t="duyuru"]'},
-    {id:'aktivite',ad:'Aktivite',sec:'nav button[data-t="aktivite"]'},{id:'program',ad:'Ders Programı',sec:'nav button[data-t="program"]'},
+    {id:'aktivite',ad:'Aktivite',sec:'nav button[data-t="aktivite"]'},{id:'program',ad:'Ders Programı',sec:'nav button[data-t="program"]'},{id:'devam',ad:'Devamsızlık',sec:'nav button[data-t="devam"]'},
     {id:'ogretmen',ad:'Öğretmenler ve Derslikler',sec:'nav button[data-t="ogretmen"]'},
     {id:'maas',ad:'Maaş',sec:'nav button[data-t="maas"]',yonetici:true}]},
   {id:'vade',   ad:'Vadesi Geçenler',grup:'Tahsilat',dosya:'vade.html', acik:'Vadesi geçen ödemeler ve WhatsApp hatırlatma'},
@@ -223,9 +226,9 @@ const MODULLER=[
     {id:'gorev',ad:'Görevler',sec:'nav button[data-t="gorev"]'},{id:'shift',ad:'Aylık Shift',sec:'nav button[data-t="shift"]'}]}
 ];
 /* Yeni dosya yükleyince bu değeri değiştir: tarayıcılar modüllerin eski kopyasını göstermez. */
-const SURUM='2027-01-02c';
+const SURUM='2027-01-02d';
 const SUBELER=['Alsancak','Karşıyaka','Buca','Gaziemir'];
-const ROLLER={danisman:'Danışman',mudur:'Şube müdürü',egitmen:'Eğitmen',idari:'İdari personel'};
+const ROLLER={danisman:'Danışman',mudur:'Şube müdürü',headteacher:'Head Teacher',egitmen:'Eğitmen',idari:'İdari personel'};
 const ALAN='@izmirenglishtime.github.io', ADMIN='admin'+ALAN;
 
 if(!CFG.apiKey){document.getElementById("yukMetin").textContent="Kurulum tamamlanmadı: ayar.js dosyasına Firebase bilgileri eklenmeli.";throw new Error("ayar.js boş")}
@@ -293,6 +296,7 @@ const IKON_YOL={
   reklam:'<path d="M3 11v3a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8.5a5 5 0 0 1 0 7"/><path d="M19.5 6a8.5 8.5 0 0 1 0 12"/>',
   egitim:'<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/><path d="M22 9v6"/>',
   vade:'<rect x="2.5" y="5.5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/><path d="M16 15h2"/>',
+  prim:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
   personel:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2.5h6v3H9z"/><path d="m8.5 12 2 2 4-4"/><path d="M8.5 17.5h7"/>',
   kullanicilar:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"/><path d="M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/>',
   varsay:'<rect x="4" y="4" width="16" height="16" rx="3"/>'};
@@ -334,7 +338,7 @@ function panelAc(no){
   $('kimAd').textContent=ben.ad;$('selam').textContent='Hoş geldin, '+ben.ad.split(' ')[0];
   $('avatar').textContent=ben.ad.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toLocaleUpperCase('tr-TR');
   const L=MODULLER.filter(izinli);let h=`<button data-git="ana" title="Ana sayfa"><span class="ik">${ikon('ana')}</span><span class="et">Ana sayfa</span></button>`;
-  [...new Set(L.map(m=>m.grup))].forEach(g=>{h+=`<h2>${esc(g)}</h2>`+L.filter(m=>m.grup===g).map(m=>m.alt?`<button data-git="${m.id}" class="grupbas" title="${esc(m.ad)}"><span class="ik">${ikon(m.id)}</span><span class="et">${esc(m.ad)}</span><span class="ok" aria-hidden="true">▸</span></button><div class="altmenu" data-alt="${m.id}" hidden>${m.alt.filter(a=>!a.yonetici||ben.rol==='admin'||ben.rol==='mudur').map(a=>`<button data-git="${m.id}/${a.id}"><span class="et">${esc(a.ad)}</span><span class="rozet" data-rozet="${m.id}/${a.id}" hidden></span></button>`).join('')}</div>`
+  [...new Set(L.map(m=>m.grup))].forEach(g=>{h+=`<h2>${esc(g)}</h2>`+L.filter(m=>m.grup===g).map(m=>m.alt?`<button data-git="${m.id}" class="grupbas" title="${esc(m.ad)}"><span class="ik">${ikon(m.id)}</span><span class="et">${esc(m.ad)}</span><span class="ok" aria-hidden="true">▸</span></button><div class="altmenu" data-alt="${m.id}" hidden>${m.alt.filter(a=>!a.yonetici||ben.rol==='admin'||(a.yonetici!=='admin'&&['mudur','headteacher'].includes(ben.rol))).map(a=>`<button data-git="${m.id}/${a.id}"><span class="et">${esc(a.ad)}</span><span class="rozet" data-rozet="${m.id}/${a.id}" hidden></span></button>`).join('')}</div>`
       :`<button data-git="${m.id}" title="${esc(m.ad)}"><span class="ik">${ikon(m.id)}</span><span class="et">${esc(m.ad)}</span>${m.dosya?'':'<small>Yakında</small>'}</button>`).join('')});
   if(ben.rol==='admin')h+=`<h2>Yönetim</h2><button data-git="kullanicilar" title="Kullanıcılar"><span class="ik">${ikon('kullanicilar')}</span><span class="et">Kullanıcılar</span></button>`;
   $('sekmeler').innerHTML=h;

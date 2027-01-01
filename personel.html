@@ -31,6 +31,7 @@ nav button.on{color:var(--siyah);border-bottom-color:var(--sari);font-weight:600
 .gorev .acik{white-space:pre-wrap;font-size:14px;color:var(--ink);margin:0}
 .meta{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
 .etk{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.etk.primE{background:#111214;color:#FFF200}
 .etk.acikE{background:var(--sari);color:var(--siyah)}.etk.tamamE{background:#e8f6ee;color:#15803d}.etk.gecE{background:#fdecec;color:#b42318}.etk.bugunE{background:#fff1d6;color:#9a5b00}
 .kisiler{display:flex;flex-wrap:wrap;gap:6px}
 .kisi{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line2);border-radius:999px;padding:2px 10px 2px 4px;font-size:12.5px;background:#fafaf8}
@@ -142,7 +143,7 @@ function gorevCiz(){
     const notlar=A.filter(k=>N[k]).map(k=>`<div><b>${esc(kisiAd(k,g))}:</b> ${esc(N[k])}</div>`).join('');
     const bugunIzin=benimGorev&&izinliMi(s,me,bugun());
     return `<article class="gorev ${d==='tamam'?'tamam':d==='gecikti'?'gecikti':''}" data-id="${id}">
-      <h3><span>${esc(g.baslik)}</span>${etk}</h3>
+      <h3><span>${esc(g.baslik)}</span><span style="display:flex;gap:6px">${+g.prim?`<span class="etk primE" title="Görevi tamamlayan her kişi bu primi alır">+${esc(new Intl.NumberFormat('tr-TR').format(+g.prim))} ₺ prim</span>`:''}${etk}</span></h3>
       ${g.aciklama?`<p class="acik">${esc(g.aciklama)}</p>`:''}
       <div class="meta"><span>Eklenme: <b>${esc(zYaz(g.t))}</b></span><span>Başlangıç: <b>${esc(tarihYaz(g.bas))}</b></span><span>Son tarih: <b>${esc(tarihYaz(g.son))||'—'}</b></span><span>Oluşturan: ${esc(g.olusturan||'')}</span></div>
       <div class="kisiler">${A.map(k=>`<span class="kisi${T[k]?' ok':''}" title="${T[k]?'Tamamladı · '+esc(zYaz(T[k].t)):'Bekliyor'}"><i>${T[k]?'✓':esc(bas2(kisiAd(k,g)))}</i>${esc(kisiAd(k,g))}</span>`).join('')}</div>
@@ -156,14 +157,18 @@ function gorevCiz(){
 }
 $('#ozetler').onclick=e=>{const b=e.target.closest('[data-d]');if(b){fDurum=b.dataset.d;gorevCiz()}};
 $('#fKim').onchange=gorevCiz;$('#fAra').oninput=gorevCiz;
+async function primYaz(ay,yol,deger){const ref=db.doc('prim_gorev/'+ay);
+  try{await ref.update({[yol]:deger})}catch(e){if(e.code==='not-found'){await ref.set({k:{}});await ref.update({[yol]:deger})}else throw e}}
 async function gorevYaz(s,yol,deger){const ref=db.doc('personel_gorev/'+s);
   try{await ref.update({[yol]:deger})}catch(e){if(e.code==='not-found'){await ref.set({gorevler:{}});await ref.update({[yol]:deger})}else throw e}}
 $('#gorevler').addEventListener('click',async e=>{
   const a=e.target.dataset.a,kart=e.target.closest('[data-id]');if(!a||!kart)return;const s=sube(),id=kart.dataset.id,g=GOREV[s].gorevler[id],me=benE();
   try{
     if(a==='tamam'){if(izinliMi(s,me,bugun()))return bildir('Bugün izinli görünüyorsun; görev tamamlanamaz.');
-      const not=kart.querySelector('[data-not]').value.trim();await gorevYaz(s,`gorevler.${id}.tamam.${me}`,{t:Date.now(),ad:ben.ad});if(not!==((g.notlar||{})[me]||''))await gorevYaz(s,`gorevler.${id}.notlar.${me}`,not);bildir('Görev tamamlandı olarak işaretlendi')}
-    if(a==='geri')await db.doc('personel_gorev/'+s).update({[`gorevler.${id}.tamam.${me}`]:firebase.firestore.FieldValue.delete()});
+      const not=kart.querySelector('[data-not]').value.trim();await gorevYaz(s,`gorevler.${id}.tamam.${me}`,{t:Date.now(),ad:ben.ad});
+      if(+g.prim)await primYaz(bugun().slice(0,7),`k.${id}_${me}`,{ad:ben.ad,e:ben.eposta,tutar:+g.prim,baslik:g.baslik,sube:s,gorev:id,t:Date.now()});if(not!==((g.notlar||{})[me]||''))await gorevYaz(s,`gorevler.${id}.notlar.${me}`,not);bildir('Görev tamamlandı olarak işaretlendi')}
+    if(a==='geri'){const tt=((g.tamam||{})[me]||{}).t;await db.doc('personel_gorev/'+s).update({[`gorevler.${id}.tamam.${me}`]:firebase.firestore.FieldValue.delete()});
+      if(+g.prim){const ay=tt?new Date(tt).toISOString().slice(0,7):bugun().slice(0,7);db.doc('prim_gorev/'+ay).update({[`k.${id}_${me}`]:firebase.firestore.FieldValue.delete()}).catch(()=>{})}}
     if(a==='duzenle')gorevDialog(s,id,g);
     if(a==='sil'&&await onayla(`“${esc(g.baslik)}” görevi silinsin mi?`,'Sil',true))await db.doc('personel_gorev/'+s).update({[`gorevler.${id}`]:firebase.firestore.FieldValue.delete()});
   }catch(er){bildir(hataYaz(er))}
@@ -176,7 +181,8 @@ function gorevDialog(s,id,g){
   d.innerHTML=`<h2>${id?'Görevi düzenle':'Yeni görev'}</h2>
     <label class="alan">Görev<input id="gBas" value="${esc(g.baslik)}" placeholder="ör. Bekleyen öğrencileri ara" required></label>
     <label class="alan" style="margin-top:10px">Açıklama<textarea class="girdi" id="gAcik" style="min-height:80px">${esc(g.aciklama||'')}</textarea></label>
-    <div class="izgara" style="margin-top:10px"><label class="alan">Başlangıç tarihi<input type="date" id="gBasT" value="${esc(g.bas||bugun())}"></label><label class="alan">Son tarih<input type="date" id="gSon" value="${esc(g.son||'')}"></label></div>
+    <div class="izgara" style="margin-top:10px"><label class="alan">Başlangıç tarihi<input type="date" id="gBasT" value="${esc(g.bas||bugun())}"></label><label class="alan">Son tarih<input type="date" id="gSon" value="${esc(g.son||'')}"></label>
+      <label class="alan">Görev primi (₺)<small>Boş bırakılırsa primsiz</small><input type="number" min="0" step="50" id="gPrim" value="${esc(g.prim||'')}"></label></div>
     <div style="margin-top:12px"><b style="font-size:13.5px">Kime atansın?</b> <button type="button" class="btn ikincil kucuk" id="gHepsi">Hepsini seç</button>
       <div class="secimler" id="gKisi"></div><p class="meta" style="margin-top:4px">Üstü çizili kişiler başlangıç gününde shift tablosunda izinli; onlara bu tarihte görev başlatılamaz.</p></div>
     <p class="hata" id="gHata"></p>
@@ -192,7 +198,7 @@ function gorevDialog(s,id,g){
     if(!baslik)return h.textContent='Görevi yaz.';if(!A.length)return h.textContent='En az bir kişi seç.';if(son&&bas&&son<bas)return h.textContent='Son tarih başlangıçtan önce olamaz.';
     const iz=A.filter(k=>izinliMi(s,k,bas));if(iz.length)return h.textContent=`${iz.map(k=>kisiAd(k,g)).join(', ')} ${tarihYaz(bas)} günü izinli; bu tarihte görev başlatılamaz.`;
     const ad={};A.forEach(k=>ad[k]=kisiAd(k,g));
-    const v={...g,baslik,aciklama:d.querySelector('#gAcik').value.trim(),bas,son,atananlar:A,atananAd:ad,tamam:g.tamam||{},notlar:g.notlar||{},goruldu:g.goruldu||{},olusturan:g.olusturan||ben.ad,olusturanE:g.olusturanE||ben.eposta,t:g.t||Date.now(),yayin:true};
+    const v={...g,baslik,aciklama:d.querySelector('#gAcik').value.trim(),bas,son,prim:Math.max(0,+d.querySelector('#gPrim').value||0),atananlar:A,atananAd:ad,tamam:g.tamam||{},notlar:g.notlar||{},goruldu:g.goruldu||{},olusturan:g.olusturan||ben.ad,olusturanE:g.olusturanE||ben.eposta,t:g.t||Date.now(),yayin:true};
     Object.keys(v.tamam).forEach(k=>{if(!A.includes(k))delete v.tamam[k]});
     try{await gorevYaz(s,'gorevler.'+(id||yeniId()),v);d.close();d.remove();bildir(id?'Görev güncellendi':'Görev yayınlandı; atanan personelin ekranına uyarı gidecek')}catch(er){h.textContent=hataYaz(er)}};
   d.oncancel=()=>d.remove();d.showModal();

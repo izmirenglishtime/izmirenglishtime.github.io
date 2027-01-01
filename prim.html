@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Prim & Hedefler</title>
+<link rel="stylesheet" href="ortak.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="ayar.js"></script>
+<script src="ortak.js"></script>
+<script src="satis-veri.js"></script>
+<style>
+main{max-width:none}
+nav{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
+nav button{border:0;background:none;padding:10px 14px;border-bottom:3px solid transparent;color:var(--muted);font-weight:500;margin-bottom:-1px}
+nav button.on{color:var(--siyah);border-bottom-color:var(--sari);font-weight:600}
+.kaynak{font-size:12.5px;color:var(--muted)}
+.subeler{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin-bottom:20px}
+.sube{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--golge);position:relative;overflow:hidden}
+.sube::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:var(--line2)}
+.sube.gecti::before{background:var(--sari)}.sube.ana::before{background:#16a34a}
+.sube h3{display:flex;justify-content:space-between;align-items:center;margin:0 0 6px;font-size:16px}
+.buyuk{font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--siyah);line-height:1.1}
+.kucukYazi{font-size:12.5px;color:var(--muted)}
+.cubuk{position:relative;height:12px;background:#efefeb;border-radius:999px;margin:22px 0 26px}
+.cubuk .dolu{position:absolute;inset:0 auto 0 0;border-radius:999px;background:linear-gradient(90deg,#2B2E33,#111214)}
+.cubuk .isaret{position:absolute;top:-5px;width:2px;height:22px;background:#c9c9c2}
+.cubuk .isaret.ok{background:var(--sari2)}
+.cubuk .isaret span{position:absolute;top:24px;left:50%;transform:translateX(-50%);font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.cubuk .isaret.ok span{color:var(--siyah)}
+.cubuk .isaret.vurgulu span{background:var(--sari);color:var(--siyah);padding:0 4px;border-radius:4px}
+.satir2{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13px;margin-top:4px}
+.satir2 b{display:block;font-size:15px;color:var(--siyah)}
+.etk{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.etk.e1{background:var(--sari);color:var(--siyah)}.etk.e0{background:#efefeb;color:var(--muted)}.etk.e2{background:#e8f6ee;color:#15803d}.etk.e3{background:#fdecec;color:#b42318}
+.tablo table td,.tablo table th{white-space:nowrap}
+td.ad{font-weight:600}
+tr.benSatir td{background:var(--sari-soft)!important}
+.ilerleme{width:110px;height:7px;background:#efefeb;border-radius:999px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:6px}
+.ilerleme i{display:block;height:100%;background:var(--siyah)}
+.kupalar{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px}
+.kupa{background:linear-gradient(135deg,#111214,#2B2E33);color:#fff;border-radius:16px;padding:18px 20px;box-shadow:var(--golge2);border-left:6px solid var(--sari)}
+.kupa b{display:block;color:var(--sari);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.kupa strong{display:block;font-size:22px;margin:6px 0 2px}
+.kupa span{color:#c9cbd0;font-size:13px}
+.sira{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#efefeb;font-weight:700;font-size:12.5px}
+.sira.s1{background:var(--sari);color:var(--siyah)}.sira.s2{background:#d9dadd}.sira.s3{background:#f1d9b5}
+.benimUst{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:16px}
+.benimUst>div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--golge)}
+.benimUst>div.koyu{background:linear-gradient(135deg,#111214,#2B2E33);color:#fff;border:0;border-left:6px solid var(--sari)}
+.benimUst>div.koyu .kucukYazi{color:#c9cbd0}.benimUst>div.koyu .buyuk{color:var(--sari)}
+.kalem{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kalem:last-child{border-bottom:0}
+.kalem small{display:block;color:var(--muted);font-size:12.5px}
+.gunluk{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:10px}
+.gunluk div{flex:1;background:var(--siyah);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.gunluk div.bugun{background:var(--sari2)}
+.gunluk div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#111214;color:#fff;font-size:11px;padding:2px 6px;border-radius:5px;white-space:nowrap}
+.gunEks{display:flex;gap:3px;font-size:10px;color:var(--muted)}.gunEks span{flex:1;text-align:center}
+.barem{display:grid;grid-template-columns:1fr 110px 36px;gap:6px;margin-bottom:6px;align-items:center}
+.barem input{padding:6px 8px;border:1px solid var(--line2);border-radius:8px;width:100%;text-align:right}
+.ayarKart h3{display:flex;justify-content:space-between;align-items:center}
+.x{border:0;background:none;color:var(--red);font-size:18px}
+.not{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+</style>
+</head>
+<body>
+<main>
+  <div class="ust"><div><h1>Prim &amp; Hedefler</h1><p class="alt kaynak" id="kaynak">Yükleniyor…</p></div>
+    <div class="arac"><input class="girdi dar" type="month" id="ay" aria-label="Ay"></div></div>
+  <nav><button data-t="ozet" class="on">Hedef Durumu</button><button data-t="siralama">Sıralama</button><button data-t="benim">Benim Primim</button><button data-t="tablo" hidden>Prim Tablosu</button></nav>
+  <section id="s-ozet"></section>
+  <section id="s-siralama" hidden></section>
+  <section id="s-benim" hidden></section>
+  <section id="s-tablo" hidden></section>
+</main>
+<script>
+/* Varsayılan barem tablosu: İZMİR ENGLISHTIME PRİM HESAPLAMA KURALLARI’ndaki örnek tablo.
+   Oranlar, %1,25’lik “geçen yıl” hedefine göre katsayılarla üretilir. */
+const ORANLAR=[0.75,1,1.25,1.5,1.75,2,2.25];
+const KATSAYI=[1550000,1937500,2131250,2323063,2508908,2684531,2845603].map(x=>x/2131250);
+const ORNEK={Alsancak:[1550000,1937500,2131250,2323063,2508908,2684531,2845603],'Karşıyaka':[1550000,1937500,2131250,2323063,2508908,2684531,2845603],
+  Buca:[1033333,1291667,1420833,1548708,1672605,1789687,1897069],Gaziemir:[1033333,1291667,1420833,1548708,1672605,1789687,1897069]};
+const ETIKET={0.75:'Prim barajı',1.25:'Geçen yıl',2:'Gider hedefi'};
+const GENEL0={usd:35,odulUsd:100,minPay:10,kurUzatma:'KUR UZATMA',haric:'',eslesme:{}};
+const ek=e=>String(e||'').toLowerCase().replace(/[^a-z0-9]/g,'_');
+const TLk=n=>new Intl.NumberFormat('tr-TR',{maximumFractionDigits:0}).format(Math.round(n||0))+' ₺';
+const yuzde=(a,b)=>String(b>0?Math.round(a/b*1000)/10:0).replace('.',',');
+let ben=null,admin=false,sekmeAd='ozet',CIRO=[],CIRO_META=null,GENEL={...GENEL0},HEDEF={},GOREVP={},EKIP={},seciliKisi=null;
+const ayK=()=>$('#ay').value||bugun().slice(0,7);
+
+/* ---------- hesap ---------- */
+function hesap(ay){
+  const H=HEDEF[ay]||{},G={...GENEL0,...GENEL},uz=SatisVeri.sadeK(G.kurUzatma||'kur uzatma'),haric=new Set(String(G.haric||'').split(',').map(x=>SatisVeri.sadeK(x)).filter(Boolean));
+  const R=CIRO.filter(r=>r.tarih&&r.tarih.startsWith(ay)&&SUBELER.includes(r.sube));
+  const S={},K={};SUBELER.forEach(s=>S[s]={ad:s,ciro:0,tah:0,yeni:0,yeniKur:0,uz:0,uzKur:0,top:0,topKur:0,gun:{}});
+  for(const r of R){const uzatma=SatisVeri.sadeK(r.ref).includes(uz),s=S[r.sube];
+    const k=K[r.kisi]=K[r.kisi]||{ad:r.kisi,ciro:0,tah:0,yeni:0,yeniKur:0,uz:0,uzKur:0,top:0,topKur:0,subeCiro:{},haric:haric.has(SatisVeri.sadeK(r.kisi))||r.kisi==='Belirsiz'};
+    for(const x of [s,k]){x.ciro+=r.ciro;x.tah+=r.tah;x.top++;x.topKur+=r.kur;if(uzatma){x.uz++;x.uzKur+=r.kur}else{x.yeni++;x.yeniKur+=r.kur}}
+    k.subeCiro[r.sube]=(k.subeCiro[r.sube]||0)+r.ciro;s.gun[r.tarih]=(s.gun[r.tarih]||0)+r.ciro}
+  const [y,m]=ay.split('-').map(Number),gunSay=new Date(y,m,0).getDate(),bg=bugun(),buAy=bg.startsWith(ay),kalanGun=buAy?gunSay-+bg.slice(8)+1:(ay>bg.slice(0,7)?gunSay:0);
+  for(const s of Object.values(S)){
+    const B=((H.subeler||{})[s.ad]||{}).baremler||[];s.baremler=[...B].filter(b=>+b.ciro>0).sort((a,b)=>a.ciro-b.ciro);
+    s.ulasilan=[...s.baremler].reverse().find(b=>s.ciro>=b.ciro)||null;s.sonraki=s.baremler.find(b=>s.ciro<b.ciro)||null;
+    s.ana=s.baremler.find(b=>+b.oran===2)||null;s.kalan=s.sonraki?s.sonraki.ciro-s.ciro:0;s.gunluk=kalanGun&&s.sonraki?s.kalan/kalanGun:0;
+    s.kurHedef=+(((H.subeler||{})[s.ad]||{}).kurHedef)||0}
+  const minPay=(+G.minPay||10)/100,ph=H.kisiler||{};
+  for(const k of Object.values(K)){
+    k.sube=Object.entries(k.subeCiro).sort((a,b)=>b[1]-a[1])[0]?.[0]||'';const s=S[k.sube]||{};k.pay=s.ciro?k.ciro/s.ciro:0;
+    k.hedefCiro=+((ph[k.ad]||{}).ciro)||0;k.hedefYeni=+((ph[k.ad]||{}).yeni)||0;
+    if(!s.ulasilan){k.ciroPrim=0;k.durum=s.baremler&&s.baremler.length?`Şube ${TLk(s.baremler[0].ciro)} barajını henüz geçmedi`:'Bu ay için şube prim tablosu girilmedi'}
+    else if(k.pay<minPay){k.ciroPrim=0;k.durum=`Payın %${yuzde(k.ciro,s.ciro)}; en az %${String(G.minPay).replace('.',',')} gerekli (${TLk(minPay*s.ciro-k.ciro)} daha)`}
+    else{k.ciroPrim=k.ciro*s.ulasilan.oran/100;k.durum=`%${String(s.ulasilan.oran).replace('.',',')} barem · hak edildi`}
+    if(s.sonraki){const gerek=Math.max(k.ciro,minPay*s.sonraki.ciro);k.potansiyel={oran:s.sonraki.oran,subeCiro:s.sonraki.ciro,gerek,prim:gerek*s.sonraki.oran/100,eksik:Math.max(0,minPay*s.sonraki.ciro-k.ciro)}}else k.potansiyel=null;
+    k.gunlukGerek=kalanGun&&k.potansiyel?k.potansiyel.eksik/kalanGun:0}
+  const yarisan=Object.values(K).filter(k=>!k.haric);
+  const ciro1=[...yarisan].sort((a,b)=>b.ciro-a.ciro)[0]||null,yeni1=[...yarisan].sort((a,b)=>b.yeni-a.yeni||b.yeniKur-a.yeniKur||b.ciro-a.ciro)[0]||null;
+  const odul=(+G.odulUsd||100)*(+G.usd||0);
+  /* görev primleri: panel kullanıcısı → SmartWork adı */
+  const esl=G.eslesme||{},gp={},gpSahipsiz={};
+  Object.values((GOREVP[ay]||{}).k||{}).forEach(g=>{const sw=esl[ek(g.e)]||otoEsle(g.ad,K);const hedef=sw?gp:gpSahipsiz,key=sw||g.ad;(hedef[key]=hedef[key]||[]).push(g)});
+  const ekp={};Object.values(H.ek||{}).forEach(e=>{(ekp[e.kisi]=ekp[e.kisi]||[]).push(e)});
+  const tum=new Set([...Object.keys(K),...Object.keys(gp),...Object.keys(ekp)]);
+  const P={};tum.forEach(ad=>{const k=K[ad]||{ad,ciro:0,ciroPrim:0,yeni:0,yeniKur:0,uz:0,uzKur:0,top:0,topKur:0,sube:'',pay:0,durum:'Bu ay satış yok',potansiyel:null,hedefCiro:+((ph[ad]||{}).ciro)||0,hedefYeni:+((ph[ad]||{}).yeni)||0};
+    const gor=(gp[ad]||[]).reduce((t,g)=>t+(+g.tutar||0),0),ekT=(ekp[ad]||[]).reduce((t,e)=>t+(+e.tutar||0),0);
+    const bir=(ciro1&&ciro1.ad===ad&&ciro1.ciro>0?odul:0)+(yeni1&&yeni1.ad===ad&&yeni1.yeni>0?odul:0);
+    P[ad]={...k,gorevler:gp[ad]||[],gorevPrim:gor,ekler:ekp[ad]||[],ekPrim:ekT,birincilik:bir,toplam:(k.ciroPrim||0)+gor+ekT+bir};if(!K[ad])K[ad]=P[ad]});
+  return{S,K:P,R,ciro1,yeni1,odul,kalanGun,gunSay,buAy,G,gpSahipsiz,H};
+}
+function otoEsle(ad,K){const a=SatisVeri.sadeK(ad);if(!a)return null;const L=Object.keys(K);return L.find(x=>SatisVeri.sadeK(x)===a)||L.find(x=>{const b=SatisVeri.sadeK(x);return b&&(b.includes(a)||a.includes(b))})||null}
+function benimAdim(K){if(admin)return null;const e=(GENEL.eslesme||{})[ek(ben.eposta)];return e||otoEsle(ben.ad,K)}
+
+/* ---------- görünümler ---------- */
+function sekme(ad){sekmeAd=ad;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===ad));$$('main>section').forEach(x=>x.hidden=x.id!=='s-'+ad);ciz()}
+$$('nav button').forEach(b=>b.onclick=()=>sekme(b.dataset.t));
+$('#ay').onchange=ciz;
+function ciz(){if(!ben)return;const X=hesap(ayK());
+  $('#kaynak').textContent=CIRO_META?`Ciro verisi: Özet Rapor’a yüklenen “${CIRO_META.fname||'ciro'}” · ${new Date(CIRO_META.ts).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} · ${CIRO.length} satır. Yeni veri Özet Rapor’dan yüklenir.`:'Özet Rapor’a henüz ciro Excel’i yüklenmedi.';
+  if(sekmeAd==='ozet')ozetCiz(X);else if(sekmeAd==='siralama')siraCiz(X);else if(sekmeAd==='benim')benimCiz(X);else tabloCiz()}
+function cubuk(s){
+  if(!s.baremler.length)return '<p class="not">Bu ay için prim tablosu girilmedi.</p>';
+  const max=Math.max(s.baremler[s.baremler.length-1].ciro*1.06,s.ciro*1.02),w=v=>Math.min(100,v/max*100);
+  return `<div class="cubuk"><div class="dolu" style="width:${w(s.ciro)}%"></div>${s.baremler.map((b,i)=>`<div class="isaret${s.ciro>=b.ciro?' ok':''}${ETIKET[b.oran]?' vurgulu':''}" style="left:${w(b.ciro)}%" title="${TLk(b.ciro)} → %${b.oran}${ETIKET[b.oran]?' · '+ETIKET[b.oran]:''}">${ETIKET[b.oran]?`<span>%${String(b.oran).replace('.',',')}</span>`:''}</div>`).join('')}</div>`;
+}
+function ozetCiz(X){
+  const L=Object.values(X.S),me=benimAdim(X.K);
+  const kartlar=L.map(s=>`<div class="sube ${s.ulasilan?(s.ana&&s.ciro>=s.ana.ciro?'ana':'gecti'):''}"><h3>${esc(s.ad)}${s.ulasilan?`<span class="etk e1">%${String(s.ulasilan.oran).replace('.',',')} barem</span>`:'<span class="etk e0">Baraj altında</span>'}</h3>
+    <div class="buyuk">${TLk(s.ciro)}</div><div class="kucukYazi">${s.top} kayıt · ${s.topKur} kur${s.kurHedef?` / ${s.kurHedef} kur hedefi`:''}</div>
+    ${cubuk(s)}
+    <div class="satir2"><div><span class="kucukYazi">${s.sonraki?`Sonraki barem (%${String(s.sonraki.oran).replace('.',',')})`:'Tüm baremler geçildi'}</span><b>${s.sonraki?TLk(s.kalan)+' kaldı':'🎉'}</b></div>
+      <div><span class="kucukYazi">${X.kalanGun?`Günlük gereken (${X.kalanGun} gün)`:'Ay tamamlandı'}</span><b>${s.gunluk?TLk(s.gunluk):'—'}</b></div>
+      <div><span class="kucukYazi">Gider hedefi (%2)</span><b>${s.ana?(s.ciro>=s.ana.ciro?'Geçildi ✓':TLk(s.ana.ciro-s.ciro)+' kaldı'):'—'}</b></div>
+      <div><span class="kucukYazi">Yeni / Kur uzatma</span><b>${s.yeni} / ${s.uz}</b></div></div></div>`).join('');
+  const D=Object.values(X.K).filter(k=>k.sube&&!k.haric).sort((a,b)=>b.ciro-a.ciro);
+  const gunler=[...Array(X.gunSay).keys()].map(i=>`${ayK()}-${String(i+1).padStart(2,'0')}`),gv=gunler.map(g=>L.reduce((t,s)=>t+(s.gun[g]||0),0)),gmax=Math.max(1,...gv);
+  $('#s-ozet').innerHTML=`<div class="subeler">${kartlar}</div>
+    <div class="kart"><h2>Danışman hedefleri ve prim durumu</h2><p class="not" style="margin:-6px 0 12px">Ciro primi için şubenin en az prim barajını (%0,75) geçmesi ve danışmanın şube cirosunda en az %${String(X.G.minPay).replace('.',',')} payı olması gerekir. “Kur uzatma” referanslı satışlar yeni kayıt sayılmaz.</p>
+    <div class="tablo"><table><thead><tr><th>Danışman</th><th>Şube</th><th class="say">Ciro</th><th class="say">Şube payı</th><th>Kişisel hedef</th><th>Ciro primi</th><th>Bir sonraki barem</th></tr></thead><tbody>
+    ${D.map(k=>`<tr class="${k.ad===me?'benSatir':''}"><td class="ad">${esc(k.ad)}</td><td>${esc(k.sube)}</td><td class="say">${TLk(k.ciro)}</td><td class="say">%${yuzde(k.ciro,X.S[k.sube].ciro)}</td>
+      <td>${k.hedefCiro?`<span class="ilerleme"><i style="width:${Math.min(100,k.ciro/k.hedefCiro*100)}%"></i></span>%${yuzde(k.ciro,k.hedefCiro)} <span class="kucukYazi">/ ${TLk(k.hedefCiro)}</span>`:'<span class="kucukYazi">Girilmedi</span>'}</td>
+      <td>${k.ciroPrim?`<span class="etk e2">${TLk(k.ciroPrim)}</span>`:`<span class="kucukYazi">${esc(k.durum)}</span>`}</td>
+      <td>${k.potansiyel?`<span class="kucukYazi">Şube ${TLk(k.potansiyel.subeCiro)} olursa →</span> <b>${TLk(k.potansiyel.prim)}</b>${k.potansiyel.eksik?` <span class="kucukYazi">(${TLk(k.potansiyel.eksik)} daha satış)</span>`:''}`:'—'}</td></tr>`).join('')||'<tr><td colspan="7" class="bos">Bu ay için satış verisi yok.</td></tr>'}</tbody></table></div></div>
+    <div class="kart"><h2>Günlük ciro · tüm şubeler</h2><div class="gunluk">${gv.map((v,i)=>`<div class="${gunler[i]===bugun()?'bugun':''}" style="height:${v/gmax*100}%" data-t="${tarihYaz(gunler[i])}: ${TLk(v)}"></div>`).join('')}</div>
+      <div class="gunEks">${gunler.map((g,i)=>`<span>${(i+1)%5===0||i===0?i+1:''}</span>`).join('')}</div></div>`;
+}
+function siraCiz(X){
+  const D=Object.values(X.K).filter(k=>!k.haric&&k.top),me=benimAdim(X.K),kol=$('#siraKol')?.value||'ciro';
+  const A=[...D].sort((a,b)=>kol==='yeni'?(b.yeni-a.yeni||b.yeniKur-a.yeniKur||b.ciro-a.ciro):kol==='top'?(b.top-a.top||b.topKur-a.topKur):(b.ciro-a.ciro));
+  const odul=X.odul?`${X.G.odulUsd} $ (≈ ${TLk(X.odul)})`:`${X.G.odulUsd} $`;
+  $('#s-siralama').innerHTML=`<div class="kupalar">
+      <div class="kupa"><b>Ciro birincisi · ${odul}</b><strong>${X.ciro1&&X.ciro1.ciro?esc(X.ciro1.ad):'—'}</strong><span>${X.ciro1?TLk(X.ciro1.ciro)+' · '+esc(X.ciro1.sube):''}</span></div>
+      <div class="kupa"><b>Yeni öğrenci kaydı birincisi · ${odul}</b><strong>${X.yeni1&&X.yeni1.yeni?esc(X.yeni1.ad):'—'}</strong><span>${X.yeni1?`${X.yeni1.yeni} yeni öğrenci · ${X.yeni1.yeniKur} kur`:''}</span></div></div>
+    <div class="kart"><div class="arac" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Personel sıralaması · tüm İzmir şubeleri</h2>
+      <label class="kucukYazi">Sırala: <select class="girdi dar" id="siraKol"><option value="ciro" ${kol==='ciro'?'selected':''}>Ciro</option><option value="yeni" ${kol==='yeni'?'selected':''}>Yeni öğrenci</option><option value="top" ${kol==='top'?'selected':''}>Toplam kayıt</option></select></label></div>
+    <div class="tablo"><table><thead><tr><th></th><th>Personel</th><th>Şube</th><th class="say">Ciro</th><th class="say">Yeni öğrenci</th><th class="say">Yeni kur</th><th class="say">Kur uzatma</th><th class="say">Uzatma kur</th><th class="say">Toplam kayıt</th><th class="say">Toplam kur</th><th class="say">Tahsilat</th></tr></thead><tbody>
+    ${A.map((k,i)=>`<tr class="${k.ad===me?'benSatir':''}"><td><span class="sira s${i+1}">${i+1}</span></td><td class="ad">${esc(k.ad)}${X.ciro1&&X.ciro1.ad===k.ad?' 🏆':''}${X.yeni1&&X.yeni1.ad===k.ad?' ⭐':''}</td><td>${esc(k.sube)}</td>
+      <td class="say"><b>${TLk(k.ciro)}</b></td><td class="say">${k.yeni}</td><td class="say">${k.yeniKur}</td><td class="say">${k.uz}</td><td class="say">${k.uzKur}</td><td class="say">${k.top}</td><td class="say">${k.topKur}</td><td class="say">${TLk(k.tah)}</td></tr>`).join('')||'<tr><td colspan="11" class="bos">Bu ay için satış verisi yok.</td></tr>'}</tbody>
+    <tfoot><tr><th colspan="3">Toplam</th><th class="say">${TLk(A.reduce((t,k)=>t+k.ciro,0))}</th>${['yeni','yeniKur','uz','uzKur','top','topKur'].map(f=>`<th class="say">${A.reduce((t,k)=>t+k[f],0)}</th>`).join('')}<th class="say">${TLk(A.reduce((t,k)=>t+k.tah,0))}</th></tr></tfoot></table></div>
+    <p class="not">🏆 Ciro birincisi · ⭐ Yeni öğrenci kaydı birincisi. Referans kanalı “${esc(X.G.kurUzatma)}” olan satışlar kur uzatma sayılır; yeni öğrenci sayısına girmez.</p></div>
+    <div class="kart"><h2>Şube karşılaştırması</h2><div class="tablo"><table><thead><tr><th>Şube</th><th class="say">Ciro</th><th class="say">Yeni öğrenci</th><th class="say">Yeni kur</th><th class="say">Kur uzatma</th><th class="say">Uzatma kur</th><th class="say">Toplam kayıt</th><th class="say">Toplam kur</th><th class="say">Tahsilat</th></tr></thead><tbody>
+    ${Object.values(X.S).sort((a,b)=>b.ciro-a.ciro).map(s=>`<tr><td class="ad">${esc(s.ad)}</td><td class="say"><b>${TLk(s.ciro)}</b></td><td class="say">${s.yeni}</td><td class="say">${s.yeniKur}</td><td class="say">${s.uz}</td><td class="say">${s.uzKur}</td><td class="say">${s.top}</td><td class="say">${s.topKur}</td><td class="say">${TLk(s.tah)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  $('#siraKol').onchange=()=>siraCiz(X);
+}
+function benimCiz(X){
+  const L=Object.values(X.K).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));let ad=admin||['mudur'].includes(ben.rol)?(seciliKisi||L[0]?.ad):benimAdim(X.K);
+  const sec=admin||ben.rol==='mudur'?`<div class="arac" style="margin-bottom:14px"><label class="kucukYazi">Personel: <select class="girdi dar" id="kisiSec">${L.map(k=>`<option ${k.ad===ad?'selected':''}>${esc(k.ad)}</option>`).join('')}</select></label></div>`:'';
+  const k=ad&&X.K[ad];
+  if(!k){$('#s-benim').innerHTML=sec+`<div class="kart bos">${admin?'Bu ay için personel verisi yok.':`Satış verisinde adın bulunamadı. Yönetici “Prim Tablosu → Kişi eşleştirme” bölümünden panel hesabını SmartWork’teki adınla eşleştirmeli.`}</div>`;bagla();return}
+  const s=X.S[k.sube]||null,G=X.G;
+  $('#s-benim').innerHTML=sec+`<div class="benimUst">
+      <div class="koyu"><span class="kucukYazi">${esc(ad)} · ${esc(new Date(ayK()+'-01T12:00').toLocaleDateString('tr-TR',{month:'long',year:'numeric'}))}</span><div class="buyuk">${TLk(k.toplam)}</div><span class="kucukYazi">Şu an hak edilen toplam prim</span></div>
+      <div><span class="kucukYazi">Ciro</span><div class="buyuk">${TLk(k.ciro)}</div><span class="kucukYazi">${k.sube?`${esc(k.sube)} cirosundaki payı: %${yuzde(k.ciro,s.ciro)}`:'—'}</span></div>
+      <div><span class="kucukYazi">Kayıtlar</span><div class="buyuk">${k.top} <span style="font-size:15px">kayıt · ${k.topKur} kur</span></div><span class="kucukYazi">${k.yeni} yeni (${k.yeniKur} kur) · ${k.uz} uzatma (${k.uzKur} kur)</span></div>
+      <div><span class="kucukYazi">Kişisel hedef</span><div class="buyuk">${k.hedefCiro?'%'+yuzde(k.ciro,k.hedefCiro):'—'}</div><span class="kucukYazi">${k.hedefCiro?`${TLk(k.hedefCiro)} hedefin · ${TLk(Math.max(0,k.hedefCiro-k.ciro))} kaldı`:'Hedef girilmedi'}${k.hedefYeni?` · ${k.yeni}/${k.hedefYeni} yeni kayıt`:''}</span></div></div>
+    <div class="kart"><h2>Prim dökümü</h2>
+      <div class="kalem"><span>Ciro primi<small>${esc(k.durum)}</small></span><b>${TLk(k.ciroPrim)}</b></div>
+      <div class="kalem"><span>Birincilik ödülleri<small>Ciro birincisi ve yeni öğrenci kaydı birincisi: her biri ${G.odulUsd} $${X.odul?` (≈ ${TLk(X.odul)})`:''}. Şu anki sıralamaya göre.</small></span><b>${TLk(k.birincilik)}</b></div>
+      <div class="kalem"><span>Görev primleri<small>${k.gorevler.length?k.gorevler.map(g=>esc(g.baslik)+' · '+TLk(g.tutar)).join('<br>'):'Bu ay tamamlanan primli görev yok. Primli görevler Personel → Görevler’de görünür.'}</small></span><b>${TLk(k.gorevPrim)}</b></div>
+      <div class="kalem"><span>Ek primler<small>${k.ekler.length?k.ekler.map(e=>esc(e.aciklama||'Ek prim')+' · '+TLk(e.tutar)).join('<br>'):'Nakit satış primi ve diğer ödüller yönetici tarafından eklenir.'}</small></span><b>${TLk(k.ekPrim)}</b></div>
+      <div class="kalem"><span><b>Toplam</b></span><b>${TLk(k.toplam)}</b></div></div>
+    <div class="kart"><h2>Kazanabileceğin prim</h2>
+      ${k.potansiyel?`<p>Şube <b>${TLk(k.potansiyel.subeCiro)}</b> ciroya ulaşırsa barem <b>%${String(k.potansiyel.oran).replace('.',',')}</b> olur. O zaman en az <b>${TLk(k.potansiyel.gerek)}</b> satışla <b>${TLk(k.potansiyel.prim)}</b> ciro primi kazanırsın.</p>
+        ${k.potansiyel.eksik?`<p>Bunun için <b>${TLk(k.potansiyel.eksik)}</b> daha satış yapman gerekiyor${X.kalanGun?` · günlük ortalama <b>${TLk(k.potansiyel.eksik/X.kalanGun)}</b>`:''}.</p>`:'<p>Bireysel payın bu barem için yeterli.</p>'}
+        <p class="not">Şubenin bu bareme ulaşması için ${TLk(s.kalan)} daha ciro gerekiyor${X.kalanGun?` (günde ${TLk(s.gunluk)})`:''}.</p>`:(s&&s.baremler.length?'<p>Şube tablodaki tüm baremleri geçti.</p>':'<p>Bu ay için şube prim tablosu girilmedi.</p>')}</div>`;
+  bagla();
+  function bagla(){const x=$('#kisiSec');if(x)x.onchange=()=>{seciliKisi=x.value;benimCiz(hesap(ayK()))}}
+}
+
+/* ---------- prim tablosu (yalnızca yönetici) ---------- */
+let taslak=null,taslakAy=null;
+function tabloCiz(){
+  const el=$('#s-tablo');if(!admin){el.innerHTML='<p class="bos">Prim tablosunu yalnızca yönetici oluşturur.</p>';return}
+  const ay=ayK();if(!taslak||taslakAy!==ay){taslakAy=ay;taslak=JSON.parse(JSON.stringify(HEDEF[ay]||{subeler:{},kisiler:{},ek:{}}));taslak.subeler=taslak.subeler||{};taslak.kisiler=taslak.kisiler||{};taslak.ek=taslak.ek||{}}
+  const G={...GENEL0,...GENEL},X=hesap(ay),[y,m]=ay.split('-').map(Number),onceAy=m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,'0')}`,gecenYil=`${y-1}-${String(m).padStart(2,'0')}`;
+  const once=hesap(onceAy),gy=hesap(gecenYil);
+  const kisiler=[...new Set([...Object.keys(X.K),...Object.keys(once.K),...Object.keys(taslak.kisiler)])].filter(a=>a!=='Belirsiz').sort((a,b)=>a.localeCompare(b,'tr'));
+  el.innerHTML=`<div class="arac" style="margin-bottom:14px"><button class="btn" id="tKaydet">${esc(new Date(ay+'-01T12:00').toLocaleDateString('tr-TR',{month:'long',year:'numeric'}))} tablosunu kaydet</button>
+      <button class="btn ikincil" id="tKopya" ${HEDEF[onceAy]?'':'disabled'}>Önceki ayın tablosunu kopyala</button><span class="not" id="tDurum"></span></div>
+    <div class="subeler">${SUBELER.map(s=>{const T=taslak.subeler[s]=taslak.subeler[s]||{baremler:[],kurHedef:''},o=once.S[s],g=gy.S[s],birim=o.topKur?o.ciro/o.topKur:0;
+      return `<div class="kart ayarKart" data-s="${esc(s)}" style="margin:0"><h3>${esc(s)}<button class="btn ikincil kucuk" data-ornek>Kurallardaki örnek</button></h3>
+        <div class="izgara" style="grid-template-columns:1fr 1fr;margin-bottom:8px"><label class="alan">Geçen yıl aynı ay kur<small>${g.topKur?`Veride: ${g.topKur} kur`:'Veride yok'}</small><input type="number" min="0" data-f="kurHedef" value="${esc(T.kurHedef||g.topKur||'')}"></label>
+          <label class="alan">Birim kur ücreti<small>${birim?`Geçen ay: ${TLk(o.ciro)} / ${o.topKur} kur`:'Geçen ay verisi yok'}</small><input type="number" min="0" data-f="birim" value="${esc(T.birim||Math.round(birim)||'')}"></label></div>
+        <button class="btn ikincil kucuk" data-uret style="margin-bottom:10px">Kur × birim ücretle baremleri üret</button>
+        <div class="barem" style="font-size:12px;color:var(--muted)"><span>Şube cirosu (₺)</span><span>Prim oranı (%)</span><span></span></div>
+        <div data-baremler>${(T.baremler||[]).map((b,i)=>`<div class="barem"><input type="number" data-b="${i}" data-k="ciro" value="${b.ciro}"><input type="number" step="0.05" data-b="${i}" data-k="oran" value="${b.oran}"><button class="x" data-bsil="${i}" aria-label="Sil">×</button></div>`).join('')}</div>
+        <button class="btn ikincil kucuk" data-bekle>Barem ekle</button>
+        <p class="not">%0,75 prim barajı, %1,25 geçen yılın satışı, %2 aylık gider hedefidir. Üretimde %1,25 = kur × birim ücret; diğerleri kurallardaki oranlarla hesaplanır.</p></div>`}).join('')}</div>
+    <div class="kart"><h2>Kişisel hedefler</h2><p class="not" style="margin:-6px 0 10px">İsimler satış verisindeki (SmartWork) danışman adlarıdır.</p>
+      <div class="arac" style="margin-bottom:10px"><button class="btn ikincil kucuk" id="kOto">Boşları şube %1,25 hedefinin %${String(G.minPay).replace('.',',')} payıyla doldur</button></div>
+      <div class="tablo"><table><thead><tr><th>Danışman</th><th>Şube</th><th class="say">Geçen ay ciro</th><th>Hedef ciro (₺)</th><th>Hedef yeni kayıt</th></tr></thead><tbody>
+      ${kisiler.map(a=>{const h=taslak.kisiler[a]||{},sb=(X.K[a]||once.K[a]||{}).sube||'';return `<tr data-kisi="${esc(a)}"><td class="ad">${esc(a)}</td><td>${esc(sb)}</td><td class="say">${TLk((once.K[a]||{}).ciro||0)}</td>
+        <td><input class="girdi" type="number" min="0" data-h="ciro" value="${esc(h.ciro||'')}" style="margin:0;width:140px"></td><td><input class="girdi" type="number" min="0" data-h="yeni" value="${esc(h.yeni||'')}" style="margin:0;width:100px"></td></tr>`}).join('')||'<tr><td colspan="5" class="bos">Satış verisi yok.</td></tr>'}</tbody></table></div></div>
+    <div class="kart"><h2>Ek primler · ${esc(new Date(ay+'-01T12:00').toLocaleDateString('tr-TR',{month:'long'}))}</h2><p class="not" style="margin:-6px 0 10px">Haftalık nakit satış primi, şube ödülü, koordinatör ve müdür primleri gibi kalemler.</p>
+      <div id="ekListe">${Object.entries(taslak.ek).map(([id,e])=>`<div class="arac" data-ek="${id}" style="margin-bottom:6px"><select class="girdi dar" data-e="kisi">${[...new Set([...kisiler,e.kisi])].map(a=>`<option ${a===e.kisi?'selected':''}>${esc(a)}</option>`).join('')}</select><input class="girdi dar" type="number" data-e="tutar" value="${esc(e.tutar)}" style="width:120px" placeholder="₺"><input class="girdi dar" data-e="aciklama" value="${esc(e.aciklama||'')}" placeholder="Açıklama (ör. 2. hafta nakit primi)" style="min-width:280px"><button class="x" data-eksil="${id}">×</button></div>`).join('')}</div>
+      <button class="btn ikincil kucuk" id="ekEkle" ${kisiler.length?'':'disabled'}>Ek prim ekle</button></div>
+    <div class="kart"><h2>Genel ayarlar</h2><div class="izgara">
+      <label class="alan">Dolar kuru (₺)<input type="number" step="0.01" id="gUsd" value="${esc(G.usd)}"></label>
+      <label class="alan">Birincilik ödülü ($)<small>Ciro birincisi ve yeni kayıt birincisi</small><input type="number" id="gOdul" value="${esc(G.odulUsd)}"></label>
+      <label class="alan">En az bireysel pay (%)<small>Şube cirosuna göre</small><input type="number" step="0.5" id="gPay" value="${esc(G.minPay)}"></label>
+      <label class="alan">Kur uzatma referans adı<input id="gUz" value="${esc(G.kurUzatma)}"></label>
+      <label class="alan" style="grid-column:1/-1">Sıralamaya girmeyecek adlar<small>Virgülle ayır (ör. şube müdürü, sistem kullanıcıları)</small><input id="gHaric" value="${esc(G.haric||'')}"></label></div>
+      <h3 style="margin-top:16px">Kişi eşleştirme</h3><p class="not" style="margin:0 0 8px">Panel kullanıcısını satış verisindeki adıyla eşleştir; kişi “Benim Primim”de kendi primini, görev primleri de doğru kişiye yazılır. Boş bırakılırsa ad benzerliğiyle eşleştirilir.</p>
+      <div class="tablo"><table><thead><tr><th>Panel kullanıcısı</th><th>Şube</th><th>Satış verisindeki adı</th></tr></thead><tbody>
+      ${Object.entries(EKIP).sort((a,b)=>a[1].ad.localeCompare(b[1].ad,'tr')).map(([k,u])=>{const v=(G.eslesme||{})[k]||'',oto=otoEsle(u.ad,X.K);return `<tr><td class="ad">${esc(u.ad)}</td><td>${esc((u.subeler||[]).join(', '))}</td><td><select class="girdi dar" data-esl="${esc(k)}"><option value="">${oto?'Otomatik: '+esc(oto):'— Eşleşme yok —'}</option>${kisiler.map(a=>`<option ${a===v?'selected':''}>${esc(a)}</option>`).join('')}</select></td></tr>`}).join('')||'<tr><td colspan="3" class="bos">Kullanıcı listesi gelmedi. Panele yönetici olarak girince eşitlenir.</td></tr>'}</tbody></table></div>
+      <div class="arac" style="margin-top:12px"><button class="btn" id="gKaydet">Genel ayarları kaydet</button></div></div>`;
+}
+function taslakOku(){$$('#s-tablo [data-s]').forEach(k=>{const T=taslak.subeler[k.dataset.s];k.querySelectorAll('[data-f]').forEach(i=>T[i.dataset.f]=+i.value||'');
+    T.baremler=[...k.querySelectorAll('[data-baremler] .barem')].map(r=>({ciro:+r.querySelector('[data-k=ciro]').value||0,oran:+r.querySelector('[data-k=oran]').value||0}))});
+  $$('#s-tablo tr[data-kisi]').forEach(tr=>{const h={};tr.querySelectorAll('[data-h]').forEach(i=>{if(i.value!=='')h[i.dataset.h]=+i.value});if(Object.keys(h).length)taslak.kisiler[tr.dataset.kisi]=h;else delete taslak.kisiler[tr.dataset.kisi]});
+  $$('#ekListe [data-ek]').forEach(r=>{const e=taslak.ek[r.dataset.ek];r.querySelectorAll('[data-e]').forEach(i=>e[i.dataset.e]=i.dataset.e==='tutar'?+i.value||0:i.value)})}
+$('#s-tablo').addEventListener('click',async e=>{
+  const t=e.target,kart=t.closest('[data-s]');
+  if(kart){const s=kart.dataset.s;
+    if(t.hasAttribute('data-ornek')){taslakOku();taslak.subeler[s].baremler=ORNEK[s].map((c,i)=>({ciro:c,oran:ORANLAR[i]}));return tabloCiz()}
+    if(t.hasAttribute('data-uret')){taslakOku();const T=taslak.subeler[s],h=(+T.kurHedef||0)*(+T.birim||0);if(!h)return bildir('Önce kur ve birim kur ücretini gir.');T.baremler=KATSAYI.map((k,i)=>({ciro:Math.round(h*k),oran:ORANLAR[i]}));return tabloCiz()}
+    if(t.hasAttribute('data-bekle')){taslakOku();taslak.subeler[s].baremler.push({ciro:0,oran:0});return tabloCiz()}
+    if(t.dataset.bsil!=null){taslakOku();taslak.subeler[s].baremler.splice(+t.dataset.bsil,1);return tabloCiz()}}
+  if(t.id==='kOto'){taslakOku();const X=hesap(ayK()),once=hesap((()=>{const [y,m]=ayK().split('-').map(Number);return m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,'0')}`})());
+    $$('#s-tablo tr[data-kisi]').forEach(tr=>{const a=tr.dataset.kisi,sb=(X.K[a]||once.K[a]||{}).sube,B=((taslak.subeler[sb]||{}).baremler||[]).find(b=>+b.oran===1.25);if(B&&!(taslak.kisiler[a]||{}).ciro)taslak.kisiler[a]={...(taslak.kisiler[a]||{}),ciro:Math.round(B.ciro*(+GENEL.minPay||10)/100)}});return tabloCiz()}
+  if(t.id==='ekEkle'){taslakOku();const id=Date.now().toString(36);const ilk=$('#s-tablo tr[data-kisi]');taslak.ek[id]={kisi:ilk?ilk.dataset.kisi:'',tutar:0,aciklama:''};return tabloCiz()}
+  if(t.dataset.eksil){taslakOku();delete taslak.ek[t.dataset.eksil];return tabloCiz()}
+  if(t.id==='tKopya'){const [y,m]=ayK().split('-').map(Number),o=m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,'0')}`;taslak={...JSON.parse(JSON.stringify(HEDEF[o]||{})),ek:{}};return tabloCiz()}
+  if(t.id==='tKaydet'){taslakOku();Object.values(taslak.subeler).forEach(T=>T.baremler=(T.baremler||[]).filter(b=>b.ciro>0&&b.oran>0).sort((a,b)=>a.ciro-b.ciro));
+    try{await db.doc('prim_hedef/'+ayK()).set({...taslak,guncelleyen:ben.ad,t:Date.now()});taslak=null;bildir('Prim tablosu kaydedildi; herkesin ekranına yansıdı')}catch(er){bildir(hataYaz(er))}}
+  if(t.id==='gKaydet'){const esl={};$$('#s-tablo [data-esl]').forEach(s=>{if(s.value)esl[s.dataset.esl]=s.value});
+    try{await db.doc('prim_ayar/genel').set({usd:+$('#gUsd').value||0,odulUsd:+$('#gOdul').value||100,minPay:+$('#gPay').value||10,kurUzatma:$('#gUz').value.trim()||'KUR UZATMA',haric:$('#gHaric').value,eslesme:esl,guncelleyen:ben.ad,t:Date.now()});bildir('Genel ayarlar kaydedildi')}catch(er){bildir(hataYaz(er))}}
+});
+
+/* ---------- başlat ---------- */
+Panel.hazir.then(async b=>{
+  ben=b;admin=!!ben.admin;$('nav [data-t=tablo]').hidden=!admin;$('#ay').value=bugun().slice(0,7);
+  db.doc('prim_ayar/genel').onSnapshot(d=>{GENEL=d.exists?d.data():{};if(sekmeAd!=='tablo')ciz()},()=>{});
+  db.collection('prim_hedef').onSnapshot(s=>{HEDEF={};s.docs.forEach(d=>HEDEF[d.id]=d.data());if(sekmeAd!=='tablo'||!taslak)ciz()},e=>bildir(hataYaz(e)));
+  db.collection('prim_gorev').onSnapshot(s=>{GOREVP={};s.docs.forEach(d=>GOREVP[d.id]=d.data());if(sekmeAd!=='tablo')ciz()},()=>{});
+  db.doc('personel_ekip/liste').onSnapshot(d=>{EKIP=d.exists?(d.data().kisiler||{}):{};if(sekmeAd==='tablo'&&!taslak)ciz()},()=>{});
+  try{const C=await SatisVeri.tur('ciro');CIRO_META=C.meta;CIRO=SatisVeri.ciroHazirla(C.rows).satirlar;
+    const aylar=[...new Set(CIRO.map(r=>r.tarih&&r.tarih.slice(0,7)).filter(Boolean))].sort();if(aylar.length&&!aylar.includes(ayK()))$('#ay').value=aylar[aylar.length-1];}
+  catch(e){$('#kaynak').textContent='Ciro verisi okunamadı: '+hataYaz(e)}
+  ciz();
+});
+</script>
+</body>
+</html>

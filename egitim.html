@@ -82,6 +82,23 @@ dialog.genis{width:min(980px,calc(100vw - 24px))}
 .dp td.derslik{font-weight:600}
 .gunler{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 12px}
 #yazdir{display:none}
+.devDuzen{display:grid;grid-template-columns:280px 1fr;gap:14px;align-items:start}
+@media(max-width:1000px){.devDuzen{grid-template-columns:1fr}}
+.devListe{position:sticky;top:10px;margin:0;padding:12px;max-height:calc(100vh - 40px);overflow:auto}
+.devSinif{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px;margin-bottom:6px}
+.devSinif b{display:block;font-size:14px}.devSinif span{font-size:12.5px;color:var(--muted)}
+.devSinif:hover{border-color:var(--line2);background:#fffef3}
+.devSinif.on{border-color:var(--siyah);background:var(--sari-soft);box-shadow:inset 4px 0 0 var(--sari)}
+.devBas{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-end;margin-bottom:10px}
+.devArac{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.devArac label{display:flex;gap:6px;align-items:center;font-size:14px}
+.yokHucre{white-space:nowrap}
+.durumBtn.yk-G.on{background:#e8f6ee;border-color:#16a34a;color:#15803d}
+.durumBtn.yk-D.on{background:#fde8e8;border-color:#e3342f;color:#b3161d}
+.durumBtn.yk-K.on{background:#fff4e5;border-color:#e0a040;color:#9a5b00}
+.sablonlar{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sablonBtn{border:1px solid var(--line2);background:#fff;border-radius:999px;padding:4px 12px;font-size:13px}
+.sablonBtn.on{background:var(--sari);border-color:var(--sari2);font-weight:600}
 .maasUst{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px}
 .maasGun input{display:inline-block}
 .maasOzet{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
@@ -155,6 +172,7 @@ dialog.genis{width:min(980px,calc(100vw - 24px))}
     <button data-t="duyuru">Duyuru</button>
     <button data-t="aktivite">Aktivite</button>
     <button data-t="program">Ders Programı</button>
+    <button data-t="devam">Devamsızlık</button>
     <button data-t="ogretmen">Öğretmenler ve Derslikler</button>
     <button data-t="maas" hidden>Maaş</button>
   </nav>
@@ -215,11 +233,12 @@ dialog.genis{width:min(980px,calc(100vw - 24px))}
   </section>
 
   <!-- ÖĞRETMENLER -->
+  <section id="s-devam" hidden></section>
   <section id="s-maas" hidden></section>
 
   <section id="s-ogretmen" hidden>
     <div class="kart"><h2>Öğretmenler</h2>
-      <p class="meta" id="ogtBilgi">Öğretmen ve derslik listesi tüm şubeler için ortaktır. Excel’de “Ad Soyad”, “Telefon” ve “Branş” sütunları olmalı; varsa “Grup ücreti”, “Özel ücreti” ve “Aktivite ücreti” sütunları da okunur. Ücretler ve toplam ödemeler yalnızca yönetici ve şube müdürlerine görünür.</p>
+      <p class="meta" id="ogtBilgi">Öğretmen ve derslik listesi tüm şubeler için ortaktır. Excel’de “Ad Soyad”, “Telefon” ve “Branş” sütunları olmalı; varsa “Grup ücreti”, “Özel ücreti” ve “Aktivite ücreti” sütunları da okunur. Ücretler ve toplam ödemeler yalnızca yönetici, şube müdürleri ve head teacher’a görünür.</p>
       <div class="arac" id="ogtArac" style="margin-bottom:10px"><button class="btn ikincil kucuk" id="ogtYukle">Excel’den yükle</button><input type="file" id="ogtDosya" accept=".xlsx,.xls,.csv" hidden><button class="btn ikincil kucuk" id="ogtEkle">Satır ekle</button></div>
       <div class="tablo"><table><thead><tr><th>Ad soyad</th><th>Telefon</th><th>Branş / dil</th><th class="ucretK say">Grup ₺/saat</th><th class="ucretK say">Özel ₺/saat</th><th class="ucretK say">Aktivite ₺/saat</th><th>Not</th><th class="ucretK say">Toplam ödenen</th><th></th></tr></thead><tbody id="ogtListe"></tbody></table></div></div>
     <div class="kart"><h2>Derslikler</h2><label class="alan">Derslik adları<small>Virgülle ayır. Ders programında her derslik için satır açılır. Ör. GEVREK, DOMAT, YEMİŞ</small><textarea class="girdi" id="derslikler" style="min-height:70px"></textarea></label></div>
@@ -245,7 +264,7 @@ const TIPLER={
 const ALAN_AD={tarih:'Tarih',saat:'Saat',yer:'Yer / derslik',ogretmen:'Öğretmen'};
 
 /* ===== durum ===== */
-let ben=null,yukleyebilir=false,mesajAtabilir=false,sekmeAd='ogrenci',gosterilen=150,filtreDurum='';
+let ben=null,yukleyebilir=false,maasGorur=false,mesajAtabilir=false,sekmeAd='ogrenci',gosterilen=150,filtreDurum='';
 const veri={},bekleyen={},isler={},ayar={},meta={};     // şube bazında
 let digerTel=new Set(),OGR=[],OGRK=new Map(),EGITIMLER=new Set(),secili=new Set(),grupSayac={};
 const izinli=()=>ben.subeler.filter(s=>SUBELER.includes(s));
@@ -288,7 +307,7 @@ $('#sube').onchange=()=>{gosterilen=150;ciz()};
 function ciz(){
   if(!ben)return;
   if(sekmeAd==='ogrenci')listeCiz();else if(sekmeAd==='acilis')planCiz();else if(sekmeAd==='program')programCiz();
-  else if(sekmeAd==='ogretmen')ogretmenCiz();else if(sekmeAd==='maas')maasCiz();else listelerCiz(sekmeAd);
+  else if(sekmeAd==='ogretmen')ogretmenCiz();else if(sekmeAd==='maas')maasCiz();else if(sekmeAd==='devam')devamCiz();else listelerCiz(sekmeAd);
   const S=aktifSubeler().filter(s=>s!=='Diger');
   $('#altBilgi').textContent=S.map(s=>`${s}: ${meta[s]&&meta[s].zaman?'eğitimler '+zYaz(meta[s].zaman):'eğitim listesi yok'}${bekleyen[s]&&bekleyen[s].zaman?' · bekleyenler '+zYaz(bekleyen[s].zaman):''}`).join('  |  ');
 }
@@ -753,13 +772,13 @@ function listeDuzenle(tip,sube,id,l){
 let ogtTaslak=null;
 function ogretmenCiz(){
   if(!ogtTaslak){const A=ortakAyar();ogtTaslak=JSON.parse(JSON.stringify(A.ogretmenler)).map(o=>{const u=UCRET[ogtAnahtar(o.ad)]||{};return{...o,ad:buyuk(o.ad),ug:u.g??'',uo:u.o??'',ua:u.a??''}}).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));$('#derslikler').value=A.derslikler.join(', ')}
-  const ro=!yukleyebilir,OD=yukleyebilir?odenenToplam():{};
+  const ro=!yukleyebilir,OD=maasGorur?odenenToplam():{};
   const hucre=(o,k,w,t='')=>`<td${t?' class="say"':''}><input class="girdi" data-k="${k}" ${t?'type="number" min="0" step="1"':''} value="${esc(o[k]??'')}" ${ro?'readonly':''} style="margin:0;min-width:${w}px${t?';text-align:right':''}"></td>`;
   $('#ogtListe').innerHTML=ogtTaslak.map((o,i)=>{const od=OD[ogtAnahtar(o.ad)];return `<tr data-i="${i}">${hucre(o,'ad',170)}${hucre(o,'tel',120)}${hucre(o,'brans',100)}
-    ${yukleyebilir?hucre(o,'ug',80,1)+hucre(o,'uo',80,1)+hucre(o,'ua',80,1):''}${hucre(o,'not',100)}
-    ${yukleyebilir?`<td class="say" title="${esc(od?od.detay.join('\n'):'')}"><b>${od?TLm(od.top):'—'}</b>${od?`<br><span class="ikinci">${od.say} ödeme</span>`:''}</td>`:''}
+    ${maasGorur?hucre(o,'ug',80,1)+hucre(o,'uo',80,1)+hucre(o,'ua',80,1):''}${hucre(o,'not',100)}
+    ${maasGorur?`<td class="say" title="${esc(od?od.detay.join('\n'):'')}"><b>${od?TLm(od.top):'—'}</b>${od?`<br><span class="ikinci">${od.say} ödeme</span>`:''}</td>`:''}
     <td>${ro?'':`<button class="x" data-sil="${i}" aria-label="Sil">×</button>`}</td></tr>`}).join('')||'<tr><td colspan="9" class="bos">Öğretmen eklenmedi.</td></tr>';
-  $$('#s-ogretmen .ucretK').forEach(x=>x.hidden=!yukleyebilir);
+  $$('#s-ogretmen .ucretK').forEach(x=>x.hidden=!maasGorur);
   $('#ogtArac').hidden=ro;$('#ayarArac').hidden=ro;$('#derslikler').readOnly=ro;
   $('#ogtBilgi').hidden=ro;
 }
@@ -790,7 +809,109 @@ $('#ayarKaydet').onclick=async()=>{ogtOku();const s='ortak';
     await db.doc('egitim_ayar/'+s).set({ogretmenler:ogtTaslak.filter(o=>o.ad).map(({ug,uo,ua,...o})=>({...o,ad:buyuk(o.ad)})),derslikler:$('#derslikler').value.split(/[,\n]/).map(x=>x.trim().toLocaleUpperCase('tr-TR')).filter(Boolean),guncelleyen:ben.ad,guncelleme:ZAMAN()},{merge:true});
     ogtTaslak=null;$('#ayarDurum').textContent='Kaydedildi';bildir('Kaydedildi')}catch(er){bildir(hataYaz(er))}};
 
-/* ===== maaş (yalnızca yönetici ve şube müdürü) =====
+/* ===== devamsızlık: açık sınıflardan (ders programı / sınıf açılışı) öğrenci seçip yoklama ve WhatsApp mesajı =====
+   egitim_is/{şube}.devam.{sınıfId}.{YYYY-MM-DD}.{öğrenci} = 'G' (geldi) | 'D' (gelmedi) | 'K' (geç kaldı)
+   egitim_is/{şube}.devamMsj.{sınıfId}.{YYYY-MM-DD}.{öğrenci} = zaman
+   egitim_is/{şube}.devamSablon = [{ad,metin}] */
+const DEVAM_SABLON=[
+  {ad:'Devamsızlık',metin:'Merhaba {ad},\nBugün ({tarih}) saat {saat} {sinif} dersimize katılım sağlayamadığınızı gördük. Umarız her şey yolundadır.\nKaçırdığınız konular için telafi planlamak isterseniz bu mesaja yanıt vermeniz yeterli.\n\nEnglish Time {sube}'},
+  {ad:'Veli bilgilendirme',metin:'Sayın Veli,\nÖğrencimiz {ogrenci} bugün ({tarih}) saat {saat} {sinif} dersine katılmamıştır. Bilgilerinize sunarız.\n\nEnglish Time {sube}'},
+  {ad:'Tekrarlayan devamsızlık',metin:'Merhaba {ad},\n{sinif} sınıfında şimdiye kadar {devamsiz} derse katılım sağlayamadınız. Eğitiminizden verim alabilmeniz için derslere düzenli katılım çok önemli.\nSize uygun bir telafi planı oluşturmak için bizimle iletişime geçebilirsiniz.\n\nEnglish Time {sube}'},
+  {ad:'Geç kalma',metin:'Merhaba {ad},\nBugün ({tarih}) {sinif} dersimize geç katıldığınızı gördük. Derslerimiz saat {saat} başlıyor; tüm içerikten yararlanabilmeniz için zamanında katılmanızı rica ederiz.\n\nEnglish Time {sube}'}];
+const YOK_AD={G:'Geldi',D:'Gelmedi',K:'Geç kaldı'};
+let devSinif=null,devTarih=null,devSecili=new Set(),devSablonNo=0,devTaslak=null;
+const devSablonlar=s=>(isOf(s).devamSablon&&isOf(s).devamSablon.length)?isOf(s).devamSablon:DEVAM_SABLON;
+function devamCiz(){
+  const sube=tekSube(),I=isOf(sube),C=Object.entries(I.siniflar||{}).filter(([,c])=>c.durum==='aktif'||c.durum==='plan')
+    .sort((a,b)=>(a[1].durum===b[1].durum?0:a[1].durum==='aktif'?-1:1)||(a[1].seans||'').localeCompare(b[1].seans||'')||(a[1].saat||'').localeCompare(b[1].saat||''));
+  if(!devTarih)devTarih=bugun();
+  if(!C.some(([id])=>id===devSinif)){devSinif=(C[0]||[])[0]||null;devSecili.clear()}
+  const el=$('#s-devam');
+  if(!C.length){el.innerHTML='<p class="bos">Açık sınıf yok. Ders programında ya da Sınıf Açılışı’nda sınıf oluşturunca burada listelenir.</p>';return}
+  const c=I.siniflar[devSinif],D=((I.devam||{})[devSinif])||{},bugunK=D[devTarih]||{},M=(((I.devamMsj||{})[devSinif])||{})[devTarih]||{};
+  const O=Object.entries(c.ogr||{}).sort((a,b)=>a[1].a.localeCompare(b[1].a,'tr'));
+  const topD=k=>Object.values(D).filter(g=>g[k]==='D').length,topK=k=>Object.values(D).filter(g=>g[k]==='K').length;
+  const gunKey=['paz','pzt','sal','car','per','cum','cmt'][new Date(devTarih+'T12:00').getDay()],dersVar=!Object.keys(c.gun||{}).length||(c.gun||{})[gunKey];
+  const sab=devSablonlar(sube);if(devSablonNo>=sab.length)devSablonNo=0;
+  el.innerHTML=`<div class="devDuzen">
+    <aside class="kart devListe"><h3>Güncel gruplar</h3>${C.map(([id,x])=>`<button class="devSinif${id===devSinif?' on':''}" data-sinif="${id}"><b>${esc(x.seviye||seviyeKisa(x.program)||'Sınıf')} · ${esc(x.seans||'')}</b>
+      <span>${esc(x.derslik||'Derslik yok')} · ${esc(x.saat||'')} · ${Object.keys(x.ogr||{}).length} öğrenci${x.durum==='plan'?' · planlanıyor':''}</span></button>`).join('')}</aside>
+    <div><div class="kart"><div class="devBas"><div><h2 style="margin:0">${esc(sinifAdi(c))}</h2><p class="meta" style="margin:2px 0 0">${esc(prg(c.program))} · ${esc(c.saat||'')}${Object.keys(c.gun||{}).length?' · '+Object.keys(GUN_TR).filter(k=>(c.gun||{})[k]).map(k=>GUN_TR[k]+(c.gun[k]?' ('+c.gun[k]+')':'')).join(', '):''}</p></div>
+        <label class="alan" style="margin:0">Ders günü<input type="date" id="devTarih" value="${devTarih}"></label></div>
+      ${dersVar?'':'<p class="uyari" style="margin:10px 0 0">Bu sınıfın ders programında seçilen gün için ders görünmüyor. Yine de yoklama girebilirsin.</p>'}
+      <div class="devArac"><label><input type="checkbox" id="devHepsi" ${O.length&&O.every(([k])=>devSecili.has(k))?'checked':''}> Hepsini seç</label>
+        <span class="ikinci">${devSecili.size} öğrenci seçili</span>
+        <button class="btn ikincil kucuk" data-dv="D" ${devSecili.size?'':'disabled'}>Seçilenler gelmedi</button><button class="btn ikincil kucuk" data-dv="K" ${devSecili.size?'':'disabled'}>Geç kaldı</button><button class="btn ikincil kucuk" data-dv="G" ${devSecili.size?'':'disabled'}>Geldi</button>
+        <button class="btn ikincil kucuk" id="devGelmeyenSec">Gelmeyenleri seç</button></div>
+      <div class="tablo"><table><thead><tr><th class="sec"></th><th>Öğrenci</th><th>Telefon</th><th>${esc(tarihYaz(devTarih))}</th><th class="say">Toplam devamsızlık</th><th>Mesaj</th></tr></thead><tbody>
+      ${O.map(([k,o])=>{const v=bugunK[k]||'',td=topD(k),tk=topK(k);return `<tr data-k="${esc(k)}"><td class="sec"><input type="checkbox" data-dsec ${devSecili.has(k)?'checked':''} aria-label="${esc(o.a)} seç"></td>
+        <td><b>${esc(o.a)}</b>${o.no?`<br><span class="ikinci">No ${esc(o.no)}</span>`:''}</td><td class="tel">${esc(o.t||'—')}</td>
+        <td class="yokHucre">${['G','D','K'].map(x=>`<button class="durumBtn yk-${x}${v===x?' on':''}" data-yk="${x}">${YOK_AD[x]}</button>`).join('')}</td>
+        <td class="say">${td?`<span class="gun ${td>=3?'g3':td>=2?'g2':'g1'}">${td} ders</span>`:'—'}${tk?`<br><span class="ikinci">${tk} geç</span>`:''}</td>
+        <td>${M[k]?`<span class="ikinci">✓ ${esc(zYaz(M[k]))}</span>`:''}</td></tr>`}).join('')||'<tr><td colspan="6" class="bos">Bu sınıfta öğrenci yok. Sınıf Açılışı ya da Ders Programı’ndan öğrenci ekle.</td></tr>'}</tbody></table></div></div>
+    <div class="kart"><div class="devBas"><h3 style="margin:0">Devamsızlık mesajı</h3><div class="arac"><button class="btn ikincil kucuk" id="devSablonDuzenle">Şablonları düzenle</button></div></div>
+      <div class="sablonlar">${sab.map((x,i)=>`<button class="sablonBtn${i===devSablonNo?' on':''}" data-sab="${i}">${esc(x.ad)}</button>`).join('')}</div>
+      <textarea class="girdi" id="devMetin" style="min-height:150px">${esc(devTaslak??sab[devSablonNo].metin)}</textarea>
+      <p class="meta">Alanlar: {ad} {ogrenci} {tarih} {saat} {sinif} {seviye} {ogretmen} {devamsiz} {sube}. Metni bu gönderim için değiştirebilirsin.</p>
+      ${mesajAtabilir?`<button class="btn" id="devGonder" ${devSecili.size?'':'disabled'}>Seçilen ${devSecili.size} öğrenciye WhatsApp mesajı hazırla</button>`:'<p class="meta">WhatsApp mesajı göndermek için “WhatsApp mesajı gönderebilir” yetkisi gerekir.</p>'}</div></div></div>`;
+}
+const devMetin=(sube,c,o,k,metin)=>{const D=((isOf(sube).devam||{})[devSinif])||{},og=[...new Set(Object.values(c.gun||{}).filter(Boolean))].join(', ');
+  const v={ad:o.a.split(' ')[0],ogrenci:o.a,tarih:tarihYaz(devTarih),saat:(c.saat||'').split('-')[0],sinif:[c.seviye||seviyeKisa(c.program),c.seans].filter(Boolean).join(' '),seviye:c.seviye||seviyeKisa(c.program),ogretmen:og,devamsiz:Object.values(D).filter(g=>g[k]==='D').length,sube};
+  return metin.replace(/\{(\w+)\}/g,(m,x)=>x in v?v[x]:m)};
+$('#s-devam').addEventListener('click',async e=>{
+  const sube=tekSube(),t=e.target;
+  if(t.closest('[data-sinif]')){devSinif=t.closest('[data-sinif]').dataset.sinif;devSecili.clear();return devamCiz()}
+  if(t.dataset.sab!=null){devSablonNo=+t.dataset.sab;devTaslak=null;return devamCiz()}
+  const c=isOf(sube).siniflar[devSinif];if(!c)return;
+  try{
+    if(t.dataset.yk){const k=t.closest('tr[data-k]').dataset.k,onceki=((((isOf(sube).devam||{})[devSinif])||{})[devTarih]||{})[k];
+      if(onceki===t.dataset.yk)await db.doc('egitim_is/'+sube).update({[`devam.${devSinif}.${devTarih}.${k}`]:firebase.firestore.FieldValue.delete()});
+      else await devYaz(sube,`devam.${devSinif}.${devTarih}.${k}`,t.dataset.yk);return}
+    if(t.dataset.dv){for(const k of devSecili)await devYaz(sube,`devam.${devSinif}.${devTarih}.${k}`,t.dataset.dv);bildir(`${devSecili.size} öğrenci “${YOK_AD[t.dataset.dv]}” olarak işaretlendi`);return}
+    if(t.id==='devGelmeyenSec'){const G=((((isOf(sube).devam||{})[devSinif])||{})[devTarih])||{};devSecili=new Set(Object.keys(G).filter(k=>G[k]==='D'||G[k]==='K'));return devamCiz()}
+    if(t.id==='devSablonDuzenle'){devTaslak=null;return devSablonDialog(sube)}
+    if(t.id==='devGonder')return devGonderDialog(sube,c,$('#devMetin').value);
+  }catch(er){bildir(hataYaz(er))}
+});
+$('#s-devam').addEventListener('change',e=>{const t=e.target;
+  if(t.id==='devTarih'){devTarih=t.value||bugun();return devamCiz()}
+  if(t.id==='devHepsi'){const c=isOf(tekSube()).siniflar[devSinif];Object.keys(c.ogr||{}).forEach(k=>t.checked?devSecili.add(k):devSecili.delete(k));return devamCiz()}
+  if(t.hasAttribute('data-dsec')){const k=t.closest('tr[data-k]').dataset.k;t.checked?devSecili.add(k):devSecili.delete(k);devamCiz()}});
+$('#s-devam').addEventListener('input',e=>{if(e.target.id==='devMetin')devTaslak=e.target.value});
+async function devYaz(sube,yol,deger){const ref=db.doc('egitim_is/'+sube);
+  try{await ref.update({[yol]:deger})}catch(e){if(e.code==='not-found'){await ref.set({siniflar:{},listeler:{}});await ref.update({[yol]:deger})}else throw e}}
+function devGonderDialog(sube,c,metin){
+  const L=[...devSecili].map(k=>[k,c.ogr[k]]).filter(([,o])=>o);
+  const d=document.createElement('dialog');d.style.width='min(620px,calc(100vw - 24px))';
+  d.innerHTML=`<h2>WhatsApp mesajları · ${L.length} öğrenci</h2><p class="meta">Her öğrencinin düğmesi mesajı o kişiye özel açar; WhatsApp’ta gönder’e sen basarsın. Gönderilenler işaretlenir.</p>
+    <ul class="ogrler" style="max-height:50vh">${L.map(([k,o])=>`<li data-k="${esc(k)}"><span>${esc(o.a)}<br><span class="ikinci">${esc(o.t||'Telefon yok')}</span></span><span class="sag"><button class="btn wa kucuk" data-gwa="${esc(k)}" ${waTel(o.t)?'':'disabled'}>WhatsApp’ta aç</button></span></li>`).join('')}</ul>
+    <details class="mesajK"><summary>Örnek: ${esc(L[0]?L[0][1].a:'')}</summary><div class="mesaj">${esc(L[0]?devMetin(sube,c,L[0][1],L[0][0],metin):'')}</div></details>
+    <div class="son"><button class="btn" value="k">Bitti</button></div>`;
+  document.body.append(d);
+  d.onclick=async e=>{if(e.target.value==='k'){d.close();d.remove();return}const k=e.target.dataset.gwa;if(!k)return;const o=c.ogr[k];
+    window.open(`https://wa.me/${waTel(o.t)}?text=${encodeURIComponent(devMetin(sube,c,o,k,metin))}`,'_blank','noopener');
+    e.target.textContent='Açıldı ✓';e.target.classList.remove('wa');e.target.classList.add('ikincil');
+    try{await devYaz(sube,`devamMsj.${devSinif}.${devTarih}.${k}`,Date.now())}catch(er){bildir(hataYaz(er))}};
+  d.oncancel=()=>d.remove();d.showModal();
+}
+function devSablonDialog(sube){
+  let S=JSON.parse(JSON.stringify(devSablonlar(sube)));
+  const d=document.createElement('dialog');d.style.width='min(700px,calc(100vw - 24px))';
+  const ciz=()=>{d.querySelector('#dsListe').innerHTML=S.map((x,i)=>`<div class="kart" style="padding:12px;margin:0 0 10px"><div class="arac" style="margin-bottom:6px"><input class="girdi" data-i="${i}" data-f="ad" value="${esc(x.ad)}" style="flex:1;margin:0"><button class="btn sil kucuk" data-dsil="${i}">Sil</button></div><textarea class="girdi" data-i="${i}" data-f="metin" style="min-height:110px">${esc(x.metin)}</textarea></div>`).join('')};
+  d.innerHTML=`<h2>Devamsızlık mesaj şablonları · ${esc(sube)}</h2><div id="dsListe" style="max-height:60vh;overflow:auto"></div>
+    <div class="son"><button class="btn ikincil" value="ekle">Şablon ekle</button><button class="btn ikincil" value="sifirla">Varsayılanlar</button><button class="btn ikincil" value="0">Vazgeç</button><button class="btn" value="1">Kaydet</button></div>`;
+  document.body.append(d);ciz();
+  const oku=()=>d.querySelectorAll('[data-f]').forEach(i=>S[+i.dataset.i][i.dataset.f]=i.value);
+  d.onclick=async e=>{const v=e.target.value;
+    if(e.target.dataset.dsil!=null){oku();S.splice(+e.target.dataset.dsil,1);return ciz()}
+    if(v==='ekle'){oku();S.push({ad:'Yeni şablon',metin:'Merhaba {ad},\n\nEnglish Time {sube}'});return ciz()}
+    if(v==='sifirla'){S=JSON.parse(JSON.stringify(DEVAM_SABLON));return ciz()}
+    if(v==='0'){d.close();d.remove();return}
+    if(v==='1'){oku();try{await devYaz(sube,'devamSablon',S.filter(x=>x.ad.trim()&&x.metin.trim()));devSablonNo=0;d.close();d.remove();bildir('Şablonlar kaydedildi')}catch(er){bildir(hataYaz(er))}}};
+  d.oncancel=()=>d.remove();d.showModal();
+}
+
+/* ===== maaş (yönetici, şube müdürü ve head teacher) =====
    egitim_maas/{şube} = {maasGunu, donemler:{'YYYY-MM':{bas,bit,odeme,satirlar:{anahtar:{ad,g,gs,o,os,a,as,odul,ceza,not,odendi,ot,oy}}}}}
    egitim_maas_ucret/ortak = {u:{anahtar:{g,o,a}}}  (öğretmenlerin saat ücretleri) */
 const MAAS={};let UCRET={},maasDonem={},maasBekle=false,maasSifirGizle=false;
@@ -815,7 +936,7 @@ async function maasYaz(sube,yol,deger){
 }
 function maasCiz(){
   const el=$('#s-maas');
-  if(!yukleyebilir){el.innerHTML='<p class="bos">Maaş bölümünü yalnızca yönetici ve şube müdürleri görebilir.</p>';return}
+  if(!maasGorur){el.innerHTML='<p class="bos">Maaş bölümünü yalnızca yönetici, şube müdürleri ve head teacher görebilir.</p>';return}
   const odak=document.activeElement;if(el.contains(odak)&&odak.matches('input[data-k],input[data-m],input[data-not]')){maasBekle=true;return}
   maasBekle=false;
   const sube=tekSube(),M=MAAS[sube]||{},D=M.donemler||{},keys=Object.keys(D).sort().reverse();
@@ -991,8 +1112,8 @@ $('#dosya').onchange=async e=>{
 /* ===== başlat ===== */
 let yenile=null;const sonraCiz=()=>{clearTimeout(yenile);yenile=setTimeout(()=>{modelKur();ciz()},60)};
 Panel.hazir.then(b=>{
-  ben=b;yukleyebilir=ben.admin||ben.rol==='mudur';mesajAtabilir=ben.admin||(ben.izinler||[]).includes('mesaj');
-  $('#yukleBtn').hidden=!yukleyebilir;$('nav [data-t=maas]').hidden=!yukleyebilir;
+  ben=b;yukleyebilir=ben.admin||ben.rol==='mudur';maasGorur=yukleyebilir||ben.rol==='headteacher';mesajAtabilir=ben.admin||(ben.izinler||[]).includes('mesaj');
+  $('#yukleBtn').hidden=!yukleyebilir;$('nav [data-t=maas]').hidden=!maasGorur;
   const S=izinli();
   if(!S.length){$('#liste').innerHTML='<tr><td colspan="8" class="bos">Hesabına bir şube tanımlanmamış. Yöneticine başvur.</td></tr>';return}
   $('#sube').innerHTML=(S.length>1?'<option value="">Tüm şubelerim</option>':'')+S.map(s=>`<option>${esc(s)}</option>`).join('');
@@ -1004,12 +1125,12 @@ Panel.hazir.then(b=>{
       try{const P=await Promise.all([...Array(m.parca||0).keys()].map(i=>db.doc(`egitim_veri/${s}/parca/${i}`).get()));veri[s]=P.filter(x=>x.exists).map(x=>JSON.parse(x.data().v));sonraCiz()}catch(e){bildir(hataYaz(e))}
     },e=>bildir(hataYaz(e)));
     db.doc('egitim_bekleyen/'+s).onSnapshot(d=>{const v=d.exists?d.data():null;bekleyen[s]=v?{...v,satirlar:JSON.parse(v.satirlar||'[]')}:null;sonraCiz()},()=>{});
-    db.doc('egitim_is/'+s).onSnapshot(d=>{isler[s]=d.exists?d.data():{siniflar:{},listeler:{}};if(sekmeAd!=='ogrenci')ciz()},e=>bildir(hataYaz(e)));
+    db.doc('egitim_is/'+s).onSnapshot(d=>{isler[s]=d.exists?d.data():{siniflar:{},listeler:{}};if(sekmeAd!=='ogrenci'&&!(sekmeAd==='devam'&&document.activeElement&&document.activeElement.id==='devMetin'))ciz()},e=>bildir(hataYaz(e)));
     db.doc('egitim_ayar/'+s).onSnapshot(d=>{ayar[s]=d.exists?d.data():{};if(sekmeAd==='ogretmen'&&!ogtTaslak)ogretmenCiz()},()=>{});
-    if(yukleyebilir)db.doc('egitim_maas/'+s).onSnapshot(d=>{MAAS[s]=d.exists?d.data():{};if(sekmeAd==='maas')maasCiz();else if(sekmeAd==='ogretmen'){if(ogtTaslak)ogtOku();ogretmenCiz()}},e=>bildir(hataYaz(e)));
+    if(maasGorur)db.doc('egitim_maas/'+s).onSnapshot(d=>{MAAS[s]=d.exists?d.data():{};if(sekmeAd==='maas')maasCiz();else if(sekmeAd==='ogretmen'){if(ogtTaslak)ogtOku();ogretmenCiz()}},e=>bildir(hataYaz(e)));
   });
   db.doc('egitim_ayar/ortak').onSnapshot(d=>{ayar.ortak=d.exists?d.data():null;ogtTaslak=null;if(sekmeAd==='ogretmen')ogretmenCiz();else if(sekmeAd!=='ogrenci')ciz()},e=>bildir(hataYaz(e)));
-  if(yukleyebilir)db.doc('egitim_maas_ucret/ortak').onSnapshot(d=>{UCRET=d.exists?(d.data().u||{}):{};ogtTaslak=null;if(sekmeAd==='ogretmen')ogretmenCiz()},()=>{});
+  if(maasGorur)db.doc('egitim_maas_ucret/ortak').onSnapshot(d=>{UCRET=d.exists?(d.data().u||{}):{};ogtTaslak=null;if(sekmeAd==='ogretmen')ogretmenCiz()},()=>{});
   if(ben.admin)db.doc('egitim_veri/Diger').get().then(d=>{if(d.exists&&!digerTel.size)digerTel=new Set(d.data().tel||[])}).catch(()=>{});
   if(ben.admin)db.doc('egitim_bekleyen/Diger').onSnapshot(d=>{const v=d.exists?d.data():null;bekleyen.Diger=v?{...v,satirlar:JSON.parse(v.satirlar||'[]')}:null;sonraCiz()},()=>{});
   ciz();
