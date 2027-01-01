@@ -206,11 +206,12 @@ const MODULLER=[
     {id:'ogrenci',ad:'Öğrenciler',sec:'nav button[data-t="ogrenci"]'},{id:'acilis',ad:'Sınıf Açılışı',sec:'nav button[data-t="acilis"]'},
     {id:'telafi',ad:'Telafi',sec:'nav button[data-t="telafi"]'},{id:'duyuru',ad:'Duyuru',sec:'nav button[data-t="duyuru"]'},
     {id:'aktivite',ad:'Aktivite',sec:'nav button[data-t="aktivite"]'},{id:'program',ad:'Ders Programı',sec:'nav button[data-t="program"]'},
-    {id:'ogretmen',ad:'Öğretmenler ve Derslikler',sec:'nav button[data-t="ogretmen"]'}]},
+    {id:'ogretmen',ad:'Öğretmenler ve Derslikler',sec:'nav button[data-t="ogretmen"]'},
+    {id:'maas',ad:'Maaş',sec:'nav button[data-t="maas"]',yonetici:true}]},
   {id:'vade',   ad:'Vadesi Geçenler',grup:'Tahsilat',dosya:'vade.html', acik:'Vadesi geçen ödemeler ve WhatsApp hatırlatma'}
 ];
 /* Yeni dosya yükleyince bu değeri değiştir: tarayıcılar modüllerin eski kopyasını göstermez. */
-const SURUM='2027-01-02a';
+const SURUM='2027-01-02b';
 const SUBELER=['Alsancak','Karşıyaka','Buca','Gaziemir'];
 const ROLLER={danisman:'Danışman',mudur:'Şube müdürü',egitmen:'Eğitmen',idari:'İdari personel'};
 const ALAN='@izmirenglishtime.github.io', ADMIN='admin'+ALAN;
@@ -299,7 +300,7 @@ function panelAc(no){
   $('kimAd').textContent=ben.ad;$('selam').textContent='Hoş geldin, '+ben.ad.split(' ')[0];
   $('avatar').textContent=ben.ad.split(/\s+/).map(x=>x[0]).slice(0,2).join('').toLocaleUpperCase('tr-TR');
   const L=MODULLER.filter(izinli);let h=`<button data-git="ana" title="Ana sayfa"><span class="ik">${ikon('ana')}</span><span class="et">Ana sayfa</span></button>`;
-  [...new Set(L.map(m=>m.grup))].forEach(g=>{h+=`<h2>${esc(g)}</h2>`+L.filter(m=>m.grup===g).map(m=>m.alt?`<button data-git="${m.id}" class="grupbas" title="${esc(m.ad)}"><span class="ik">${ikon(m.id)}</span><span class="et">${esc(m.ad)}</span><span class="ok" aria-hidden="true">▸</span></button><div class="altmenu" data-alt="${m.id}" hidden>${m.alt.map(a=>`<button data-git="${m.id}/${a.id}"><span class="et">${esc(a.ad)}</span><span class="rozet" data-rozet="${m.id}/${a.id}" hidden></span></button>`).join('')}</div>`
+  [...new Set(L.map(m=>m.grup))].forEach(g=>{h+=`<h2>${esc(g)}</h2>`+L.filter(m=>m.grup===g).map(m=>m.alt?`<button data-git="${m.id}" class="grupbas" title="${esc(m.ad)}"><span class="ik">${ikon(m.id)}</span><span class="et">${esc(m.ad)}</span><span class="ok" aria-hidden="true">▸</span></button><div class="altmenu" data-alt="${m.id}" hidden>${m.alt.filter(a=>!a.yonetici||ben.rol==='admin'||ben.rol==='mudur').map(a=>`<button data-git="${m.id}/${a.id}"><span class="et">${esc(a.ad)}</span><span class="rozet" data-rozet="${m.id}/${a.id}" hidden></span></button>`).join('')}</div>`
       :`<button data-git="${m.id}" title="${esc(m.ad)}"><span class="ik">${ikon(m.id)}</span><span class="et">${esc(m.ad)}</span>${m.dosya?'':'<small>Yakında</small>'}</button>`).join('')});
   if(ben.rol==='admin')h+=`<h2>Yönetim</h2><button data-git="kullanicilar" title="Kullanıcılar"><span class="ik">${ikon('kullanicilar')}</span><span class="et">Kullanıcılar</span></button>`;
   $('sekmeler').innerHTML=h;

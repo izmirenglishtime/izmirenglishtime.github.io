@@ -82,6 +82,33 @@ dialog.genis{width:min(980px,calc(100vw - 24px))}
 .dp td.derslik{font-weight:600}
 .gunler{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 12px}
 #yazdir{display:none}
+.maasUst{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:14px}
+.maasGun input{display:inline-block}
+.maasOzet{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
+.maasOzet>div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;box-shadow:var(--golge);position:relative;overflow:hidden}
+.maasOzet>div::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--blue)}
+.maasOzet>div.yesil::before{background:#16a34a}.maasOzet>div.kirmizi::before{background:var(--red)}
+.maasOzet b{display:block;font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.maasOzet strong{display:block;font-size:21px;font-weight:700;letter-spacing:-.02em;color:var(--navy);margin:2px 0}
+.maasOzet span{font-size:12.5px;color:var(--muted)}
+.maasOzet input[type=date]{border:1px solid var(--line2);border-radius:7px;padding:2px 5px;font-size:12px;color:var(--ink)}
+.maasOzet input.buyukTarih{font-size:16px;font-weight:600;padding:2px 6px}
+.maasTablo table{font-size:13px}
+.maasTablo th,.maasTablo td{padding:5px 6px;vertical-align:middle}
+.maasTablo thead th{text-align:center}
+.maasTablo tr.ust2 th{font-size:11.5px}
+.maasTablo .gG{background:#eaf0ff!important;color:#1b40ad}.maasTablo .gO{background:#f1ebff!important;color:#5b2bb5}
+.maasTablo .gA{background:#fdecec!important;color:#a61d24}.maasTablo .gD{background:#fff5e6!important;color:#9a5b00}.maasTablo .gM{background:#e8f6ee!important;color:#15803d}
+.maasTablo td input[type=number]{width:62px;padding:4px 5px;border:1px solid var(--line2);border-radius:7px;text-align:right;font-variant-numeric:tabular-nums;background:#fff}
+.maasTablo td input[data-not]{width:120px;padding:5px 7px;border:1px solid var(--line2);border-radius:7px}
+.maasTablo td input:disabled{background:transparent;border-color:transparent;color:var(--ink)}
+.maasTablo td.top{color:var(--muted)}
+.maasTablo td.maasTop{font-weight:700;color:var(--navy)}
+.maasTablo td.ogtAd{font-weight:600;white-space:nowrap}
+.maasTablo tr.odendi td{background:#f3fbf6}
+.maasTablo .odeHucre label{display:flex;gap:6px;align-items:center;white-space:nowrap}
+.maasTablo .odeHucre input{width:18px;height:18px}
+.maasTablo tfoot th,.maasTablo tfoot td{background:#f5f7fc;font-weight:600;border-top:2px solid var(--line2)}
 .acilisDuzen{display:grid;grid-template-columns:290px 1fr;gap:14px;align-items:start}
 @media(max-width:1000px){.acilisDuzen{grid-template-columns:1fr}}
 .havuz{position:sticky;top:10px;margin:0;padding:14px}
@@ -129,6 +156,7 @@ dialog.genis{width:min(980px,calc(100vw - 24px))}
     <button data-t="aktivite">Aktivite</button>
     <button data-t="program">Ders Programı</button>
     <button data-t="ogretmen">Öğretmenler ve Derslikler</button>
+    <button data-t="maas" hidden>Maaş</button>
   </nav>
 
   <!-- ÖĞRENCİLER -->
@@ -187,11 +215,13 @@ dialog.genis{width:min(980px,calc(100vw - 24px))}
   </section>
 
   <!-- ÖĞRETMENLER -->
+  <section id="s-maas" hidden></section>
+
   <section id="s-ogretmen" hidden>
     <div class="kart"><h2>Öğretmenler</h2>
-      <p class="meta" id="ogtBilgi">Öğretmen ve derslik listesi tüm şubeler için ortaktır. Excel’de “Ad Soyad”, “Telefon” ve “Branş” sütunları olmalı.</p>
+      <p class="meta" id="ogtBilgi">Öğretmen ve derslik listesi tüm şubeler için ortaktır. Excel’de “Ad Soyad”, “Telefon” ve “Branş” sütunları olmalı; varsa “Grup ücreti”, “Özel ücreti” ve “Aktivite ücreti” sütunları da okunur. Ücretler ve toplam ödemeler yalnızca yönetici ve şube müdürlerine görünür.</p>
       <div class="arac" id="ogtArac" style="margin-bottom:10px"><button class="btn ikincil kucuk" id="ogtYukle">Excel’den yükle</button><input type="file" id="ogtDosya" accept=".xlsx,.xls,.csv" hidden><button class="btn ikincil kucuk" id="ogtEkle">Satır ekle</button></div>
-      <div class="tablo"><table><thead><tr><th>Ad soyad</th><th>Telefon</th><th>Branş / dil</th><th>Not</th><th></th></tr></thead><tbody id="ogtListe"></tbody></table></div></div>
+      <div class="tablo"><table><thead><tr><th>Ad soyad</th><th>Telefon</th><th>Branş / dil</th><th class="ucretK say">Grup ₺/saat</th><th class="ucretK say">Özel ₺/saat</th><th class="ucretK say">Aktivite ₺/saat</th><th>Not</th><th class="ucretK say">Toplam ödenen</th><th></th></tr></thead><tbody id="ogtListe"></tbody></table></div></div>
     <div class="kart"><h2>Derslikler</h2><label class="alan">Derslik adları<small>Virgülle ayır. Ders programında her derslik için satır açılır. Ör. GEVREK, DOMAT, YEMİŞ</small><textarea class="girdi" id="derslikler" style="min-height:70px"></textarea></label></div>
     <div class="arac" id="ayarArac"><button class="btn" id="ayarKaydet">Kaydet</button><span class="ikinci" id="ayarDurum"></span></div>
   </section>
@@ -258,7 +288,7 @@ $('#sube').onchange=()=>{gosterilen=150;ciz()};
 function ciz(){
   if(!ben)return;
   if(sekmeAd==='ogrenci')listeCiz();else if(sekmeAd==='acilis')planCiz();else if(sekmeAd==='program')programCiz();
-  else if(sekmeAd==='ogretmen')ogretmenCiz();else listelerCiz(sekmeAd);
+  else if(sekmeAd==='ogretmen')ogretmenCiz();else if(sekmeAd==='maas')maasCiz();else listelerCiz(sekmeAd);
   const S=aktifSubeler().filter(s=>s!=='Diger');
   $('#altBilgi').textContent=S.map(s=>`${s}: ${meta[s]&&meta[s].zaman?'eğitimler '+zYaz(meta[s].zaman):'eğitim listesi yok'}${bekleyen[s]&&bekleyen[s].zaman?' · bekleyenler '+zYaz(bekleyen[s].zaman):''}`).join('  |  ');
 }
@@ -722,33 +752,177 @@ function listeDuzenle(tip,sube,id,l){
 /* ===== öğretmenler ve derslikler ===== */
 let ogtTaslak=null;
 function ogretmenCiz(){
-  if(!ogtTaslak){const A=ortakAyar();ogtTaslak=JSON.parse(JSON.stringify(A.ogretmenler)).map(o=>({...o,ad:buyuk(o.ad)})).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));$('#derslikler').value=A.derslikler.join(', ')}
-  const ro=!yukleyebilir;
-  $('#ogtListe').innerHTML=ogtTaslak.map((o,i)=>`<tr data-i="${i}">${['ad','tel','brans','not'].map(k=>`<td><input class="girdi" data-k="${k}" value="${esc(o[k]||'')}" ${ro?'readonly':''} style="margin:0;min-width:120px"></td>`).join('')}<td>${ro?'':`<button class="x" data-sil="${i}" aria-label="Sil">×</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="bos">Öğretmen eklenmedi.</td></tr>';
+  if(!ogtTaslak){const A=ortakAyar();ogtTaslak=JSON.parse(JSON.stringify(A.ogretmenler)).map(o=>{const u=UCRET[ogtAnahtar(o.ad)]||{};return{...o,ad:buyuk(o.ad),ug:u.g??'',uo:u.o??'',ua:u.a??''}}).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));$('#derslikler').value=A.derslikler.join(', ')}
+  const ro=!yukleyebilir,OD=yukleyebilir?odenenToplam():{};
+  const hucre=(o,k,w,t='')=>`<td${t?' class="say"':''}><input class="girdi" data-k="${k}" ${t?'type="number" min="0" step="1"':''} value="${esc(o[k]??'')}" ${ro?'readonly':''} style="margin:0;min-width:${w}px${t?';text-align:right':''}"></td>`;
+  $('#ogtListe').innerHTML=ogtTaslak.map((o,i)=>{const od=OD[ogtAnahtar(o.ad)];return `<tr data-i="${i}">${hucre(o,'ad',170)}${hucre(o,'tel',120)}${hucre(o,'brans',100)}
+    ${yukleyebilir?hucre(o,'ug',80,1)+hucre(o,'uo',80,1)+hucre(o,'ua',80,1):''}${hucre(o,'not',100)}
+    ${yukleyebilir?`<td class="say" title="${esc(od?od.detay.join('\n'):'')}"><b>${od?TLm(od.top):'—'}</b>${od?`<br><span class="ikinci">${od.say} ödeme</span>`:''}</td>`:''}
+    <td>${ro?'':`<button class="x" data-sil="${i}" aria-label="Sil">×</button>`}</td></tr>`}).join('')||'<tr><td colspan="9" class="bos">Öğretmen eklenmedi.</td></tr>';
+  $$('#s-ogretmen .ucretK').forEach(x=>x.hidden=!yukleyebilir);
   $('#ogtArac').hidden=ro;$('#ayarArac').hidden=ro;$('#derslikler').readOnly=ro;
   $('#ogtBilgi').hidden=ro;
 }
 const ogtOku=()=>$$('#ogtListe tr[data-i]').forEach(tr=>{const o=ogtTaslak[+tr.dataset.i];tr.querySelectorAll('input').forEach(i=>o[i.dataset.k]=i.value.trim())});
 $('#ogtListe').onclick=e=>{if(e.target.dataset.sil==null)return;ogtOku();ogtTaslak.splice(+e.target.dataset.sil,1);ogretmenCiz()};
-$('#ogtEkle').onclick=()=>{ogtOku();ogtTaslak.push({ad:'',tel:'',brans:'',not:''});ogretmenCiz()};
+$('#ogtEkle').onclick=()=>{ogtOku();ogtTaslak.push({ad:'',tel:'',brans:'',not:'',ug:'',uo:'',ua:''});ogretmenCiz()};
 $('#ogtYukle').onclick=()=>$('#ogtDosya').click();
 $('#ogtDosya').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const wb=XLSX.read(await f.arrayBuffer());const R=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});if(!R.length)throw new Error('Dosya boş.');
     const H=Object.keys(R[0]),bul=(...a)=>H.find(h=>a.some(x=>sade(h).replace(/[^a-z0-9]/g,'').includes(x)));
-    const kAd=bul('adsoyad','adisoyadi','ogretmen','egitmen','isim','ad'),kTel=bul('telefon','tel','gsm'),kBr=bul('brans','dil','ders'),kSb=bul('sube'),kNot=bul('not','aciklama');
+    const kAd=bul('adsoyad','adisoyadi','ogretmen','egitmen','isim','ad'),kTel=bul('telefon','tel','gsm'),kBr=bul('brans','dil','ders'),kSb=bul('sube'),kNot=bul('not','aciklama'),kUG=bul('grupucret','ucretgrup','grup'),kUO=bul('ozelucret','ucretozel','ozel'),kUA=bul('aktivite','sinav','exam');
     if(!kAd)throw new Error('“Ad Soyad” sütunu bulunamadı.');
     const G={ortak:[]},gor=new Set();R.forEach(r=>{const ad=String(r[kAd]).trim();if(!ad||gor.has(buyuk(ad)))return;gor.add(buyuk(ad));const sb='ortak';
       (G[sb]=G[sb]||[]).push({ad:buyuk(ad),tel:kTel?String(r[kTel]).trim():'',brans:kBr?String(r[kBr]).trim():'',not:kNot?String(r[kNot]).trim():''})});
     const S=['ortak'];if(!G.ortak.length)throw new Error('Dosyada öğretmen bulunamadı.');
     if(!await onayla(`${G.ortak.length} öğretmen bulundu.<br><br>Tüm şubelerin ortak öğretmen listesi yenisiyle değiştirilsin mi?`,'Yükle'))return;
-    const b=db.batch();S.forEach(s=>b.set(db.doc('egitim_ayar/'+s),{ogretmenler:G[s],guncelleyen:ben.ad,guncelleme:ZAMAN()},{merge:true}));await b.commit();
+    const b=db.batch();S.forEach(s=>b.set(db.doc('egitim_ayar/'+s),{ogretmenler:G[s],guncelleyen:ben.ad,guncelleme:ZAMAN()},{merge:true}));
+    if(yukleyebilir&&(kUG||kUO||kUA)){const U={...UCRET};R.forEach(r=>{const ad=String(r[kAd]).trim();if(!ad)return;const u={...(U[ogtAnahtar(ad)]||{})};
+      [[kUG,'g'],[kUO,'o'],[kUA,'a']].forEach(([k,a])=>{if(k&&String(r[k]).trim()!=='')u[a]=sayiM(r[k])});U[ogtAnahtar(ad)]=u});b.set(db.doc('egitim_maas_ucret/ortak'),{u:U,guncelleyen:ben.ad,guncelleme:ZAMAN()})}
+    await b.commit();
     ogtTaslak=null;bildir('Öğretmen listesi yüklendi');
   }catch(er){bildir(er.message||hataYaz(er))}
 };
 $('#ayarKaydet').onclick=async()=>{ogtOku();const s='ortak';
-  try{await db.doc('egitim_ayar/'+s).set({ogretmenler:ogtTaslak.filter(o=>o.ad).map(o=>({...o,ad:buyuk(o.ad)})),derslikler:$('#derslikler').value.split(/[,\n]/).map(x=>x.trim().toLocaleUpperCase('tr-TR')).filter(Boolean),guncelleyen:ben.ad,guncelleme:ZAMAN()},{merge:true});
+  try{const U={};ogtTaslak.filter(o=>o.ad).forEach(o=>{const u={};[['g','ug'],['o','uo'],['a','ua']].forEach(([a,b])=>{if(o[b]!==''&&o[b]!=null)u[a]=sayiM(o[b])});if(Object.keys(u).length)U[ogtAnahtar(o.ad)]=u});
+    if(yukleyebilir)await db.doc('egitim_maas_ucret/ortak').set({u:U,guncelleyen:ben.ad,guncelleme:ZAMAN()});
+    await db.doc('egitim_ayar/'+s).set({ogretmenler:ogtTaslak.filter(o=>o.ad).map(({ug,uo,ua,...o})=>({...o,ad:buyuk(o.ad)})),derslikler:$('#derslikler').value.split(/[,\n]/).map(x=>x.trim().toLocaleUpperCase('tr-TR')).filter(Boolean),guncelleyen:ben.ad,guncelleme:ZAMAN()},{merge:true});
     ogtTaslak=null;$('#ayarDurum').textContent='Kaydedildi';bildir('Kaydedildi')}catch(er){bildir(hataYaz(er))}};
+
+/* ===== maaş (yalnızca yönetici ve şube müdürü) =====
+   egitim_maas/{şube} = {maasGunu, donemler:{'YYYY-MM':{bas,bit,odeme,satirlar:{anahtar:{ad,g,gs,o,os,a,as,odul,ceza,not,odendi,ot,oy}}}}}
+   egitim_maas_ucret/ortak = {u:{anahtar:{g,o,a}}}  (öğretmenlerin saat ücretleri) */
+const MAAS={};let UCRET={},maasDonem={},maasBekle=false,maasSifirGizle=false;
+const ogtAnahtar=a=>'k'+sade(buyuk(a)).replace(/[^a-z0-9]/g,'_');
+const ayAdi=k=>{const [y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('tr-TR',{month:'long',year:'numeric'})};
+const ayGun=(y,m)=>new Date(Date.UTC(y,m+1,0)).getUTCDate();                 // m: 0 tabanlı
+const gunIso=(y,m,g)=>new Date(Date.UTC(y,m,g)).toISOString().slice(0,10);
+function donemTarih(key,gun){
+  const [y,mm]=key.split('-').map(Number),m=mm-1,g=Math.max(1,Math.min(31,+gun||1));
+  const od=Math.min(g,ayGun(y,m)),pm=m-1,py=pm<0?y-1:y,pmm=(pm+12)%12;
+  return{bas:gunIso(py,pmm,Math.min(g,ayGun(py,pmm))),bit:gunIso(y,m,od-1),odeme:gunIso(y,m,od)};
+}
+const sayiM=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0};
+const satirTop=r=>({g:(+r.g||0)*(+r.gs||0),o:(+r.o||0)*(+r.os||0),a:(+r.a||0)*(+r.as||0)});
+const maasTutar=r=>{const t=satirTop(r);return t.g+t.o+t.a+(+r.odul||0)-(+r.ceza||0)};
+const TLm=v=>new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2}).format(v)+' ₺';
+function odenenToplam(){const T={};Object.entries(MAAS).forEach(([sb,M])=>Object.entries((M&&M.donemler)||{}).forEach(([k,d])=>Object.entries(d.satirlar||{}).forEach(([rk,r])=>{
+  if(!r.odendi)return;const x=T[rk]=T[rk]||{top:0,say:0,detay:[]};const t=maasTutar(r);x.top+=t;x.say++;x.detay.push(`${sb} ${ayAdi(k)}: ${TLm(t)}`)})));return T}
+async function maasYaz(sube,yol,deger){
+  const ref=db.doc('egitim_maas/'+sube);
+  try{await ref.update({[yol]:deger})}catch(e){if(e.code==='not-found'){await ref.set({maasGunu:15});await ref.update({[yol]:deger})}else throw e}
+}
+function maasCiz(){
+  const el=$('#s-maas');
+  if(!yukleyebilir){el.innerHTML='<p class="bos">Maaş bölümünü yalnızca yönetici ve şube müdürleri görebilir.</p>';return}
+  const odak=document.activeElement;if(el.contains(odak)&&odak.matches('input[data-k],input[data-m],input[data-not]')){maasBekle=true;return}
+  maasBekle=false;
+  const sube=tekSube(),M=MAAS[sube]||{},D=M.donemler||{},keys=Object.keys(D).sort().reverse();
+  let key=maasDonem[sube];if(!key||!D[key])key=keys[0];maasDonem[sube]=key;
+  const gun=M.maasGunu||15,d=key?D[key]:null;
+  let h=`<div class="maasUst"><div class="arac">
+      <select class="girdi dar" id="mDonem" aria-label="Dönem">${keys.map(k=>`<option value="${k}" ${k===key?'selected':''}>${esc(ayAdi(k))} maaşı</option>`).join('')||'<option>Dönem yok</option>'}</select>
+      <button class="btn" id="mYeni">Yeni dönem</button>${d?'<button class="btn ikincil" id="mEkle">Öğretmen ekle</button><button class="btn ikincil" id="mYazdir">Yazdır</button>':''}
+      <label class="ikinci"><input type="checkbox" id="mSifir" ${maasSifirGizle?'checked':''}> Maaşı sıfır olanları gizle</label></div>
+    <label class="ikinci maasGun">${esc(sube)} maaş günü: her ayın <input class="girdi dar" id="mGun" type="number" min="1" max="31" value="${gun}" style="width:70px;padding:4px 8px">’i</label></div>`;
+  if(!d){el.innerHTML=h+`<div class="kart bos">${esc(sube)} için henüz maaş dönemi yok. “Yeni dönem” ile ilk ayı oluştur; öğretmen listesindeki saat ücretleri otomatik gelir.</div>`;return}
+  const R=Object.entries(d.satirlar||{}).sort((a,b)=>a[1].ad.localeCompare(b[1].ad,'tr'));
+  const top=R.reduce((t,[,r])=>{const m=maasTutar(r);t.m+=m;if(r.odendi){t.o+=m;t.os++}return t},{m:0,o:0,os:0});
+  const gos=R.filter(([,r])=>!maasSifirGizle||maasTutar(r)||r.odendi);
+  const sum=k=>gos.reduce((t,[,r])=>t+(k==='m'?maasTutar(r):k.length===1?satirTop(r)[k]:(+r[k]||0)),0);
+  const inp=(rk,r,k,st='0.5')=>`<input type="number" step="${st}" min="0" data-k="${k}" value="${+r[k]||0}" ${r.odendi?'disabled':''} aria-label="${esc(r.ad)} ${k}">`;
+  h+=`<div class="maasOzet"><div><b>Dönem</b><strong>${esc(ayAdi(key))}</strong><span>
+      <input type="date" data-m="bas" value="${esc(d.bas||'')}"> – <input type="date" data-m="bit" value="${esc(d.bit||'')}"></span></div>
+    <div><b>Ödeme günü</b><strong><input type="date" data-m="odeme" value="${esc(d.odeme||'')}" class="buyukTarih"></strong><span>${R.length} öğretmen</span></div>
+    <div><b>Toplam maaş</b><strong>${TLm(top.m)}</strong><span>ödül ve cezalar dahil</span></div>
+    <div class="yesil"><b>Ödenen</b><strong>${TLm(top.o)}</strong><span>${top.os} öğretmen</span></div>
+    <div class="kirmizi"><b>Kalan</b><strong>${TLm(top.m-top.o)}</strong><span>${R.length-top.os} öğretmen</span></div></div>
+  <div class="tablo maasTablo"><table><thead>
+    <tr class="ust2"><th rowspan="2">Öğretmen</th><th colspan="3" class="gG">Grup eğitimi</th><th colspan="3" class="gO">Özel ders</th><th colspan="3" class="gA">Aktivite ve akademik ders</th><th colspan="3" class="gD">Ek ödeme / kesinti</th><th rowspan="2" class="say gM">Maaş</th><th rowspan="2" class="gM">Ödendi</th><th rowspan="2"></th></tr>
+    <tr><th class="gG say">₺ / saat</th><th class="gG say">Saat</th><th class="gG say">Toplam</th><th class="gO say">₺ / saat</th><th class="gO say">Saat</th><th class="gO say">Toplam</th><th class="gA say">₺ / saat</th><th class="gA say">Saat</th><th class="gA say">Toplam</th><th class="gD say">Ödül (+)</th><th class="gD say">Ceza (−)</th><th class="gD">Açıklama</th></tr></thead><tbody>
+    ${gos.map(([rk,r])=>{const t=satirTop(r);return `<tr data-rk="${rk}" class="${r.odendi?'odendi':''}"><td class="ogtAd">${esc(r.ad)}</td>
+      <td class="say">${inp(rk,r,'g','1')}</td><td class="say">${inp(rk,r,'gs')}</td><td class="say top" data-t="g">${TLm(t.g)}</td>
+      <td class="say">${inp(rk,r,'o','1')}</td><td class="say">${inp(rk,r,'os')}</td><td class="say top" data-t="o">${TLm(t.o)}</td>
+      <td class="say">${inp(rk,r,'a','1')}</td><td class="say">${inp(rk,r,'as')}</td><td class="say top" data-t="a">${TLm(t.a)}</td>
+      <td class="say">${inp(rk,r,'odul','1')}</td><td class="say">${inp(rk,r,'ceza','1')}</td>
+      <td><input data-not value="${esc(r.not||'')}" ${r.odendi?'disabled':''} placeholder="ör. 500 TL ödül" aria-label="${esc(r.ad)} açıklama"></td>
+      <td class="say maasTop" data-t="m">${TLm(maasTutar(r))}</td>
+      <td class="odeHucre"><label><input type="checkbox" data-ode ${r.odendi?'checked':''} aria-label="${esc(r.ad)} ödendi"> ${r.odendi?`<span class="ikinci">${esc(zYaz(r.ot))}${r.oy?' · '+esc(r.oy):''}</span>`:''}</label></td>
+      <td>${r.odendi?'':`<button class="x" data-msil aria-label="${esc(r.ad)} dönemden çıkar">×</button>`}</td></tr>`}).join('')||'<tr><td colspan="16" class="bos">Bu dönemde öğretmen yok. “Öğretmen ekle” ile ekleyebilirsin.</td></tr>'}</tbody>
+    <tfoot><tr><th>Toplam</th><td></td><td class="say">${sum('gs')}</td><td class="say">${TLm(sum('g'))}</td><td></td><td class="say">${sum('os')}</td><td class="say">${TLm(sum('o'))}</td><td></td><td class="say">${sum('as')}</td><td class="say">${TLm(sum('a'))}</td>
+      <td class="say">${TLm(sum('odul'))}</td><td class="say">${TLm(sum('ceza'))}</td><td></td><td class="say maasTop">${TLm(sum('m'))}</td><td colspan="2"></td></tr></tfoot></table></div>
+  <p class="ikinci" style="margin-top:8px">Saat ücretleri dönem oluşturulurken Öğretmenler listesinden alınır; bu ay için satırda değiştirebilirsin. Ödendi işaretlenen satır kilitlenir; düzeltmek için işareti kaldır.</p>`;
+  el.innerHTML=h;
+}
+const maasSatir=tr=>{const sube=tekSube(),key=maasDonem[sube],r=((MAAS[sube]||{}).donemler||{})[key].satirlar[tr.dataset.rk];return{sube,key,rk:tr.dataset.rk,r:JSON.parse(JSON.stringify(r))}};
+$('#s-maas').addEventListener('input',e=>{const i=e.target;if(!i.dataset.k)return;const tr=i.closest('tr[data-rk]'),x={};
+  tr.querySelectorAll('input[data-k]').forEach(n=>x[n.dataset.k]=sayiM(n.value));const t=satirTop(x);
+  tr.querySelector('[data-t=g]').textContent=TLm(t.g);tr.querySelector('[data-t=o]').textContent=TLm(t.o);tr.querySelector('[data-t=a]').textContent=TLm(t.a);tr.querySelector('[data-t=m]').textContent=TLm(maasTutar(x))});
+$('#s-maas').addEventListener('change',async e=>{
+  const i=e.target,sube=tekSube();
+  try{
+    if(i.id==='mDonem'){maasDonem[sube]=i.value;return maasCiz()}
+    if(i.id==='mSifir'){maasSifirGizle=i.checked;return maasCiz()}
+    if(i.id==='mGun'){const g=Math.max(1,Math.min(31,parseInt(i.value)||15));await db.doc('egitim_maas/'+sube).set({maasGunu:g},{merge:true});return bildir(`${sube} maaş günü ayın ${g}’i olarak kaydedildi`)}
+    if(i.dataset.m){await maasYaz(sube,`donemler.${maasDonem[sube]}.${i.dataset.m}`,i.value);return}
+    const tr=i.closest('tr[data-rk]');if(!tr)return;const s=maasSatir(tr);
+    if(i.dataset.k)s.r[i.dataset.k]=sayiM(i.value);
+    else if(i.hasAttribute('data-not'))s.r.not=i.value.trim();
+    else if(i.hasAttribute('data-ode')){s.r.odendi=i.checked;s.r.ot=i.checked?Date.now():null;s.r.oy=i.checked?ben.ad:''}
+    else return;
+    await maasYaz(s.sube,`donemler.${s.key}.satirlar.${s.rk}`,s.r);
+    if(i.hasAttribute('data-ode'))bildir(i.checked?`${s.r.ad}: ${TLm(maasTutar(s.r))} ödendi olarak işaretlendi`:`${s.r.ad}: ödeme işareti kaldırıldı`);
+  }catch(er){bildir(hataYaz(er))}
+});
+$('#s-maas').addEventListener('focusout',()=>{if(maasBekle)setTimeout(()=>{if(!$('#s-maas').contains(document.activeElement))maasCiz()},50)});
+$('#s-maas').addEventListener('click',async e=>{
+  const sube=tekSube(),M=MAAS[sube]||{},key=maasDonem[sube];
+  if(e.target.id==='mYeni')return yeniDonem(sube);
+  if(e.target.id==='mEkle')return donemeOgretmenEkle(sube,key);
+  if(e.target.id==='mYazdir')return maasYazdir(sube,key);
+  if(e.target.hasAttribute('data-msil')){const tr=e.target.closest('tr[data-rk]'),r=M.donemler[key].satirlar[tr.dataset.rk];
+    if(await onayla(`${esc(r.ad)} bu dönemden çıkarılsın mı?`,'Çıkar',true))db.doc('egitim_maas/'+sube).update({[`donemler.${key}.satirlar.${tr.dataset.rk}`]:firebase.firestore.FieldValue.delete()}).catch(er=>bildir(hataYaz(er)))}
+});
+const ucretOf=ad=>UCRET[ogtAnahtar(ad)]||{};
+const yeniSatir=(ad,onceki)=>{const u=ucretOf(ad);return{ad:buyuk(ad),g:+(u.g??onceki?.g??0)||0,gs:0,o:+(u.o??onceki?.o??0)||0,os:0,a:+(u.a??onceki?.a??0)||0,as:0,odul:0,ceza:0,not:'',odendi:false}};
+function yeniDonem(sube){
+  const M=MAAS[sube]||{},D=M.donemler||{},keys=Object.keys(D).sort(),son=keys[keys.length-1],gun=M.maasGunu||15;
+  const simdi=new Date();let oneri=son?(()=>{const [y,m]=son.split('-').map(Number);return m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,'0')}`})():`${simdi.getFullYear()}-${String(simdi.getMonth()+1).padStart(2,'0')}`;
+  const d=document.createElement('dialog');
+  d.innerHTML=`<h2>Yeni maaş dönemi · ${esc(sube)}</h2>
+    <label class="alan">Maaş ayı<small>Maaşın ödeneceği ay. Dönem tarihleri maaş gününe (ayın ${gun}’i) göre hesaplanır, sonradan değiştirebilirsin.</small><input type="month" id="ydAy" value="${oneri}"></label>
+    <p class="meta" id="ydTarih" style="margin-top:8px"></p>
+    <fieldset style="border:0;padding:0;margin:10px 0 0"><label style="display:flex;gap:8px;align-items:center"><input type="radio" name="ydKim" value="onceki" ${son?'checked':'disabled'}> Önceki dönemdeki öğretmenler${son?` (${Object.keys(D[son].satirlar||{}).length} kişi)`:''}</label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="ydKim" value="tum" ${son?'':'checked'}> Öğretmen listesindeki herkes (${ortakAyar().ogretmenler.length} kişi)</label></fieldset>
+    <p class="hata" id="ydHata"></p><div class="son"><button class="btn ikincil" value="0">Vazgeç</button><button class="btn" value="1">Oluştur</button></div>`;
+  document.body.append(d);const ay=d.querySelector('#ydAy'),goster=()=>{const t=ay.value?donemTarih(ay.value,gun):null;d.querySelector('#ydTarih').textContent=t?`Dönem: ${tarihYaz(t.bas)} – ${tarihYaz(t.bit)} · Ödeme: ${tarihYaz(t.odeme)}`:''};goster();ay.oninput=goster;
+  d.onclick=async e=>{if(e.target.value==='0'){d.close();d.remove()}if(e.target.value!=='1')return;const k=ay.value;
+    if(!/^\d{4}-\d\d$/.test(k))return d.querySelector('#ydHata').textContent='Ay seç.';if(D[k])return d.querySelector('#ydHata').textContent=`${ayAdi(k)} dönemi zaten var.`;
+    const S={};if(d.querySelector('[name=ydKim]:checked').value==='onceki')Object.entries(D[son].satirlar||{}).forEach(([rk,r])=>S[rk]=yeniSatir(r.ad,r));
+    else ortakAyar().ogretmenler.forEach(o=>{if(o.ad)S[ogtAnahtar(o.ad)]=yeniSatir(o.ad)});
+    try{await maasYaz(sube,'donemler.'+k,{...donemTarih(k,gun),satirlar:S,olusturan:ben.ad,t:Date.now()});maasDonem[sube]=k;d.close();d.remove();bildir(`${ayAdi(k)} dönemi oluşturuldu`)}catch(er){d.querySelector('#ydHata').textContent=hataYaz(er)}};
+  d.oncancel=()=>d.remove();d.showModal();
+}
+function donemeOgretmenEkle(sube,key){
+  const mevcut=((MAAS[sube]||{}).donemler||{})[key].satirlar||{},L=ortakAyar().ogretmenler.filter(o=>o.ad&&!mevcut[ogtAnahtar(o.ad)]).map(o=>buyuk(o.ad)).sort((a,b)=>a.localeCompare(b,'tr'));
+  const d=document.createElement('dialog');
+  d.innerHTML=`<h2>Döneme öğretmen ekle</h2><label class="alan">Öğretmen<select id="deSec">${L.map(a=>`<option>${esc(a)}</option>`).join('')}<option value="">— Listede olmayan bir ad yaz —</option></select></label>
+    <label class="alan" id="deSerbestA" hidden style="margin-top:8px">Ad soyad<input id="deSerbest"></label>
+    <div class="son"><button class="btn ikincil" value="0">Vazgeç</button><button class="btn" value="1">Ekle</button></div>`;
+  document.body.append(d);const sec=d.querySelector('#deSec');sec.onchange=()=>d.querySelector('#deSerbestA').hidden=!!sec.value;d.querySelector('#deSerbestA').hidden=!!sec.value;
+  d.onclick=async e=>{if(e.target.value==='0'){d.close();d.remove()}if(e.target.value!=='1')return;const ad=sec.value||d.querySelector('#deSerbest').value.trim();if(!ad)return;
+    try{await maasYaz(sube,`donemler.${key}.satirlar.${ogtAnahtar(ad)}`,yeniSatir(ad));d.close();d.remove()}catch(er){bildir(hataYaz(er))}};
+  d.oncancel=()=>d.remove();d.showModal();
+}
+function maasYazdir(sube,key){
+  const d=MAAS[sube].donemler[key],R=Object.values(d.satirlar||{}).filter(r=>!maasSifirGizle||maasTutar(r)||r.odendi).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));
+  $('#yazdir').innerHTML=`<h1>English Time ${esc(sube)} · ${esc(ayAdi(key))} eğitmen maaşları</h1><p>Dönem: ${esc(tarihYaz(d.bas))} – ${esc(tarihYaz(d.bit))} · Ödeme günü: ${esc(tarihYaz(d.odeme))}</p>
+    <table style="border-collapse:collapse;width:100%;font-size:11px"><thead><tr><th>Öğretmen</th><th>Grup ₺</th><th>Grup saat</th><th>Grup top.</th><th>Özel ₺</th><th>Özel saat</th><th>Özel top.</th><th>Akt. ₺</th><th>Akt. saat</th><th>Akt. top.</th><th>Ödül</th><th>Ceza</th><th>Açıklama</th><th>Maaş</th><th>Ödendi</th></tr></thead><tbody>
+    ${R.map(r=>{const t=satirTop(r);return `<tr><td>${esc(r.ad)}</td><td>${+r.g||0}</td><td>${+r.gs||0}</td><td>${TLm(t.g)}</td><td>${+r.o||0}</td><td>${+r.os||0}</td><td>${TLm(t.o)}</td><td>${+r.a||0}</td><td>${+r.as||0}</td><td>${TLm(t.a)}</td><td>${TLm(+r.odul||0)}</td><td>${TLm(+r.ceza||0)}</td><td>${esc(r.not||'')}</td><td><b>${TLm(maasTutar(r))}</b></td><td>${r.odendi?'✓':''}</td></tr>`}).join('')}
+    <tr><td><b>Toplam</b></td><td colspan="12"></td><td><b>${TLm(R.reduce((t,r)=>t+maasTutar(r),0))}</b></td><td></td></tr></tbody></table>`;
+  document.body.classList.remove('dpYaz');window.print();
+}
 
 /* ===== liste yükleme (yönetici, şube müdürü) ===== */
 $('#yukleBtn').onclick=()=>$('#dosya').click();
@@ -818,7 +992,7 @@ $('#dosya').onchange=async e=>{
 let yenile=null;const sonraCiz=()=>{clearTimeout(yenile);yenile=setTimeout(()=>{modelKur();ciz()},60)};
 Panel.hazir.then(b=>{
   ben=b;yukleyebilir=ben.admin||ben.rol==='mudur';mesajAtabilir=ben.admin||(ben.izinler||[]).includes('mesaj');
-  $('#yukleBtn').hidden=!yukleyebilir;
+  $('#yukleBtn').hidden=!yukleyebilir;$('nav [data-t=maas]').hidden=!yukleyebilir;
   const S=izinli();
   if(!S.length){$('#liste').innerHTML='<tr><td colspan="8" class="bos">Hesabına bir şube tanımlanmamış. Yöneticine başvur.</td></tr>';return}
   $('#sube').innerHTML=(S.length>1?'<option value="">Tüm şubelerim</option>':'')+S.map(s=>`<option>${esc(s)}</option>`).join('');
@@ -832,8 +1006,10 @@ Panel.hazir.then(b=>{
     db.doc('egitim_bekleyen/'+s).onSnapshot(d=>{const v=d.exists?d.data():null;bekleyen[s]=v?{...v,satirlar:JSON.parse(v.satirlar||'[]')}:null;sonraCiz()},()=>{});
     db.doc('egitim_is/'+s).onSnapshot(d=>{isler[s]=d.exists?d.data():{siniflar:{},listeler:{}};if(sekmeAd!=='ogrenci')ciz()},e=>bildir(hataYaz(e)));
     db.doc('egitim_ayar/'+s).onSnapshot(d=>{ayar[s]=d.exists?d.data():{};if(sekmeAd==='ogretmen'&&!ogtTaslak)ogretmenCiz()},()=>{});
+    if(yukleyebilir)db.doc('egitim_maas/'+s).onSnapshot(d=>{MAAS[s]=d.exists?d.data():{};if(sekmeAd==='maas')maasCiz();else if(sekmeAd==='ogretmen'){if(ogtTaslak)ogtOku();ogretmenCiz()}},e=>bildir(hataYaz(e)));
   });
   db.doc('egitim_ayar/ortak').onSnapshot(d=>{ayar.ortak=d.exists?d.data():null;ogtTaslak=null;if(sekmeAd==='ogretmen')ogretmenCiz();else if(sekmeAd!=='ogrenci')ciz()},e=>bildir(hataYaz(e)));
+  if(yukleyebilir)db.doc('egitim_maas_ucret/ortak').onSnapshot(d=>{UCRET=d.exists?(d.data().u||{}):{};ogtTaslak=null;if(sekmeAd==='ogretmen')ogretmenCiz()},()=>{});
   if(ben.admin)db.doc('egitim_veri/Diger').get().then(d=>{if(d.exists&&!digerTel.size)digerTel=new Set(d.data().tel||[])}).catch(()=>{});
   if(ben.admin)db.doc('egitim_bekleyen/Diger').onSnapshot(d=>{const v=d.exists?d.data():null;bekleyen.Diger=v?{...v,satirlar:JSON.parse(v.satirlar||'[]')}:null;sonraCiz()},()=>{});
   ciz();
