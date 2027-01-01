@@ -158,10 +158,15 @@ const MODULLER=[
   {id:'ozet',   ad:'Özet Rapor',     grup:'Raporlar',dosya:'ozet.html', acik:'Randevu, teklif, kayıt ve ciro'},
   {id:'gunluk', ad:'Günlük Rapor',   grup:'Raporlar',acik:'SmartWork öğrenci ve CRM özeti'},
   {id:'reklam', ad:'Reklam Asistanı',grup:'Raporlar',acik:'Kampanya sonuçları ve öneriler'},
+  {id:'egitim', ad:'Eğitim',         grup:'Akademik',  dosya:'egitim.html', acik:'Öğrenciler, bekleyenler, sınıf açılışı ve ders programı', alt:[
+    {id:'ogrenci',ad:'Öğrenciler',sec:'nav button[data-t="ogrenci"]'},{id:'acilis',ad:'Sınıf Açılışı',sec:'nav button[data-t="acilis"]'},
+    {id:'telafi',ad:'Telafi',sec:'nav button[data-t="telafi"]'},{id:'duyuru',ad:'Duyuru',sec:'nav button[data-t="duyuru"]'},
+    {id:'aktivite',ad:'Aktivite',sec:'nav button[data-t="aktivite"]'},{id:'program',ad:'Ders Programı',sec:'nav button[data-t="program"]'},
+    {id:'ogretmen',ad:'Öğretmenler ve Derslikler',sec:'nav button[data-t="ogretmen"]'}]},
   {id:'vade',   ad:'Vadesi Geçenler',grup:'Tahsilat',dosya:'vade.html', acik:'Vadesi geçen ödemeler ve WhatsApp hatırlatma'}
 ];
 /* Yeni dosya yükleyince bu değeri değiştir: tarayıcılar modüllerin eski kopyasını göstermez. */
-const SURUM='2027-01-01b';
+const SURUM='2027-01-01c';
 const SUBELER=['Alsancak','Karşıyaka','Buca','Gaziemir'];
 const ROLLER={danisman:'Danışman',mudur:'Şube müdürü',egitmen:'Eğitmen',idari:'İdari personel'};
 const ALAN='@izmirenglishtime.github.io', ADMIN='admin'+ALAN;
@@ -360,7 +365,7 @@ function kullaniciCiz(){
 }
 $('kAra').oninput=kullaniciCiz;
 /* Sekmeden bağımsız ek yetkiler. Excel yükleme ve şablon/IBAN düzenleme “Şube müdürü” görevine bağlıdır. */
-const IZINLER={mesaj:'Vadesi geçenlere WhatsApp mesajı gönderebilir'};
+const IZINLER={mesaj:'WhatsApp mesajı gönderebilir (vadesi geçenler, telafi, duyuru, aktivite)'};
 const izinSecimi=s=>`<fieldset><legend>Ek yetkiler</legend><div class="secim">${Object.entries(IZINLER).map(([k,v])=>`<label><input type="checkbox" name="izin" value="${k}" ${(s||[]).includes(k)?'checked':''}>${esc(v)}</label>`).join('')}</div><small style="color:var(--muted)">Şube müdürü, kendi şubesinde Excel yükleyebilir ve şablon/IBAN düzenleyebilir.</small></fieldset>`;
 const modulSecimi=s=>`<fieldset><legend>Göreceği sekmeler</legend><div class="secim">${MODULLER.map(m=>`<label><input type="checkbox" name="mod" value="${m.id}" ${s.includes(m.id)?'checked':''}>${esc(m.ad)}</label>`).join('')}</div></fieldset>`;
 const rolSecimi=r=>`<label class="alan">Görevi<select name="rol">${Object.entries(ROLLER).map(([k,v])=>`<option value="${k}" ${k===r?'selected':''}>${v}</option>`).join('')}</select></label>`;
