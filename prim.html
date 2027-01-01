@@ -12,6 +12,7 @@
 <script src="ayar.js"></script>
 <script src="ortak.js"></script>
 <script src="satis-veri.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <style>
 main{max-width:none}
 nav{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
@@ -70,7 +71,8 @@ tr.benSatir td{background:var(--sari-soft)!important}
 <body>
 <main>
   <div class="ust"><div><h1>Prim &amp; Hedefler</h1><p class="alt kaynak" id="kaynak">Yükleniyor…</p></div>
-    <div class="arac"><input class="girdi dar" type="month" id="ay" aria-label="Ay"></div></div>
+    <div class="arac"><button class="btn ikincil" id="ayYukle" hidden>Aylık satış listesi yükle</button><input class="girdi dar" type="month" id="ay" aria-label="Ay"></div></div>
+  <div id="kaynakUyari"></div>
   <nav><button data-t="ozet" class="on">Hedef Durumu</button><button data-t="siralama">Sıralama</button><button data-t="benim">Benim Primim</button><button data-t="tablo" hidden>Prim Tablosu</button></nav>
   <section id="s-ozet"></section>
   <section id="s-siralama" hidden></section>
@@ -89,18 +91,18 @@ const GENEL0={usd:35,odulUsd:100,minPay:10,kurUzatma:'KUR UZATMA',haric:'',esles
 const ek=e=>String(e||'').toLowerCase().replace(/[^a-z0-9]/g,'_');
 const TLk=n=>new Intl.NumberFormat('tr-TR',{maximumFractionDigits:0}).format(Math.round(n||0))+' ₺';
 const yuzde=(a,b)=>String(b>0?Math.round(a/b*1000)/10:0).replace('.',',');
-let ben=null,admin=false,sekmeAd='ozet',CIRO=[],CIRO_META=null,GENEL={...GENEL0},HEDEF={},GOREVP={},EKIP={},seciliKisi=null;
+let ben=null,admin=false,sekmeAd='ozet',AYLIK={},CIRO=[],CIRO_META=null,GENEL={...GENEL0},HEDEF={},GOREVP={},EKIP={},seciliKisi=null;
 const ayK=()=>$('#ay').value||bugun().slice(0,7);
 
 /* ---------- hesap ---------- */
 function hesap(ay){
   const H=HEDEF[ay]||{},G={...GENEL0,...GENEL},uz=SatisVeri.sadeK(G.kurUzatma||'kur uzatma'),haric=new Set(String(G.haric||'').split(',').map(x=>SatisVeri.sadeK(x)).filter(Boolean));
-  const R=CIRO.filter(r=>r.tarih&&r.tarih.startsWith(ay)&&SUBELER.includes(r.sube));
+  const V=SatisVeri.ayinSatirlari(ay,AYLIK,CIRO),R=V.satirlar.filter(r=>SUBELER.includes(r.sube));
   const S={},K={};SUBELER.forEach(s=>S[s]={ad:s,ciro:0,tah:0,yeni:0,yeniKur:0,uz:0,uzKur:0,top:0,topKur:0,gun:{}});
   for(const r of R){const uzatma=SatisVeri.sadeK(r.ref).includes(uz),s=S[r.sube];
     const k=K[r.kisi]=K[r.kisi]||{ad:r.kisi,ciro:0,tah:0,yeni:0,yeniKur:0,uz:0,uzKur:0,top:0,topKur:0,subeCiro:{},haric:haric.has(SatisVeri.sadeK(r.kisi))||r.kisi==='Belirsiz'};
     for(const x of [s,k]){x.ciro+=r.ciro;x.tah+=r.tah;x.top++;x.topKur+=r.kur;if(uzatma){x.uz++;x.uzKur+=r.kur}else{x.yeni++;x.yeniKur+=r.kur}}
-    k.subeCiro[r.sube]=(k.subeCiro[r.sube]||0)+r.ciro;s.gun[r.tarih]=(s.gun[r.tarih]||0)+r.ciro}
+    k.subeCiro[r.sube]=(k.subeCiro[r.sube]||0)+r.ciro;if(r.tarih&&r.tarih.startsWith(ay))s.gun[r.tarih]=(s.gun[r.tarih]||0)+r.ciro}
   const [y,m]=ay.split('-').map(Number),gunSay=new Date(y,m,0).getDate(),bg=bugun(),buAy=bg.startsWith(ay),kalanGun=buAy?gunSay-+bg.slice(8)+1:(ay>bg.slice(0,7)?gunSay:0);
   for(const s of Object.values(S)){
     const B=((H.subeler||{})[s.ad]||{}).baremler||[];s.baremler=[...B].filter(b=>+b.ciro>0).sort((a,b)=>a.ciro-b.ciro);
@@ -128,7 +130,7 @@ function hesap(ay){
     const gor=(gp[ad]||[]).reduce((t,g)=>t+(+g.tutar||0),0),ekT=(ekp[ad]||[]).reduce((t,e)=>t+(+e.tutar||0),0);
     const bir=(ciro1&&ciro1.ad===ad&&ciro1.ciro>0?odul:0)+(yeni1&&yeni1.ad===ad&&yeni1.yeni>0?odul:0);
     P[ad]={...k,gorevler:gp[ad]||[],gorevPrim:gor,ekler:ekp[ad]||[],ekPrim:ekT,birincilik:bir,toplam:(k.ciroPrim||0)+gor+ekT+bir};if(!K[ad])K[ad]=P[ad]});
-  return{S,K:P,R,ciro1,yeni1,odul,kalanGun,gunSay,buAy,G,gpSahipsiz,H};
+  return{S,K:P,R,ciro1,yeni1,odul,kalanGun,gunSay,buAy,G,gpSahipsiz,H,V};
 }
 function otoEsle(ad,K){const a=SatisVeri.sadeK(ad);if(!a)return null;const L=Object.keys(K);return L.find(x=>SatisVeri.sadeK(x)===a)||L.find(x=>{const b=SatisVeri.sadeK(x);return b&&(b.includes(a)||a.includes(b))})||null}
 function benimAdim(K){if(admin)return null;const e=(GENEL.eslesme||{})[ek(ben.eposta)];return e||otoEsle(ben.ad,K)}
@@ -138,7 +140,10 @@ function sekme(ad){sekmeAd=ad;$$('nav button').forEach(b=>b.classList.toggle('on
 $$('nav button').forEach(b=>b.onclick=()=>sekme(b.dataset.t));
 $('#ay').onchange=ciz;
 function ciz(){if(!ben)return;const X=hesap(ayK());
-  $('#kaynak').textContent=CIRO_META?`Ciro verisi: Özet Rapor’a yüklenen “${CIRO_META.fname||'ciro'}” · ${new Date(CIRO_META.ts).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})} · ${CIRO.length} satır. Yeni veri Özet Rapor’dan yüklenir.`:'Özet Rapor’a henüz ciro Excel’i yüklenmedi.';
+  const zt=t=>new Date(t).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  $('#kaynak').textContent=X.V.kaynak==='aylik'?`Satış verisi: ${ayK()} satış listesi “${X.V.bilgi.fname}” · ${zt(X.V.bilgi.ts)} · ${X.V.bilgi.satir} satır`:
+    (CIRO_META?`Satış verisi: Özet Rapor’daki “${CIRO_META.fname||'ciro'}” (${zt(CIRO_META.ts)}) · ay ayrımı kayıt tarihine göre`:'Satış verisi yok.');
+  $('#kaynakUyari').innerHTML=X.V.kaynak==='ozet'?`<div class="uyari">Bu ay için aylık satış listesi yüklenmedi. Özet Rapor’daki listede “Kayıt Tarihi” öğrencinin ilk kayıt tarihi olduğundan bu ayın <b>kur uzatmaları görünmez</b> ve şube ciroları eksik kalır.${admin?' Sağ üstteki “Aylık satış listesi yükle” ile SmartWork’ten bu ayın tarih aralığıyla alınan Toplamlar listesini yükle.':' Yöneticinin bu ayın satış listesini yüklemesi gerekiyor.'}</div>`:'';
   if(sekmeAd==='ozet')ozetCiz(X);else if(sekmeAd==='siralama')siraCiz(X);else if(sekmeAd==='benim')benimCiz(X);else tabloCiz()}
 function cubuk(s){
   if(!s.baremler.length)return '<p class="not">Bu ay için prim tablosu girilmedi.</p>';
@@ -272,12 +277,14 @@ $('#s-tablo').addEventListener('click',async e=>{
 /* ---------- başlat ---------- */
 Panel.hazir.then(async b=>{
   ben=b;admin=!!ben.admin;$('nav [data-t=tablo]').hidden=!admin;$('#ay').value=bugun().slice(0,7);
+  $('#ayYukle').hidden=!admin;$('#ayYukle').onclick=()=>SatisVeri.yukleDialog(ben.ad);
+  let ilkAylik=true;SatisVeri.aylikDinle(A=>{AYLIK=A;const k=Object.keys(A).sort();if(ilkAylik&&k.length&&!A[ayK()])$('#ay').value=k[k.length-1];ilkAylik=false;if(sekmeAd!=='tablo'||!taslak)ciz()});
   db.doc('prim_ayar/genel').onSnapshot(d=>{GENEL=d.exists?d.data():{};if(sekmeAd!=='tablo')ciz()},()=>{});
   db.collection('prim_hedef').onSnapshot(s=>{HEDEF={};s.docs.forEach(d=>HEDEF[d.id]=d.data());if(sekmeAd!=='tablo'||!taslak)ciz()},e=>bildir(hataYaz(e)));
   db.collection('prim_gorev').onSnapshot(s=>{GOREVP={};s.docs.forEach(d=>GOREVP[d.id]=d.data());if(sekmeAd!=='tablo')ciz()},()=>{});
   db.doc('personel_ekip/liste').onSnapshot(d=>{EKIP=d.exists?(d.data().kisiler||{}):{};if(sekmeAd==='tablo'&&!taslak)ciz()},()=>{});
   try{const C=await SatisVeri.tur('ciro');CIRO_META=C.meta;CIRO=SatisVeri.ciroHazirla(C.rows).satirlar;
-    const aylar=[...new Set(CIRO.map(r=>r.tarih&&r.tarih.slice(0,7)).filter(Boolean))].sort();if(aylar.length&&!aylar.includes(ayK()))$('#ay').value=aylar[aylar.length-1];}
+    const aylar=[...new Set(CIRO.map(r=>r.tarih&&r.tarih.slice(0,7)).filter(Boolean))].sort();if(aylar.length&&!aylar.includes(ayK())&&!AYLIK[ayK()])$('#ay').value=aylar[aylar.length-1];}
   catch(e){$('#kaynak').textContent='Ciro verisi okunamadı: '+hataYaz(e)}
   ciz();
 });
