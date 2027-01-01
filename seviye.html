@@ -19,8 +19,29 @@
 .seviye>summary::before{content:'▸';color:var(--muted);transition:transform .15s}
 .seviye[open]>summary::before{transform:rotate(90deg)}
 .seviye>summary .skor{margin-left:auto;font-weight:500;color:var(--muted);font-size:14px}
-.sorular{columns:330px 3;column-gap:26px;padding:0 18px 16px}
+.sorular{columns:2;column-gap:32px;padding:0 18px 16px}
 .sorular .soru{break-inside:avoid}
+.soru.dogru .konu{visibility:hidden}
+.oneri{background:#eaf0fa;border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:14px}
+.oneri b{color:#1f4f9f}.oneri ul{margin:6px 0 0 18px;padding:0}.oneri .sp{color:#b3161d;font-weight:600}
+.kurallar{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+/* rapor: cevap görünümü */
+.rsev{margin-bottom:14px;break-inside:avoid}
+.rsev h4{margin:0 0 6px;font-size:13.5px;color:#1d3a66;display:flex;justify-content:space-between;border-bottom:2px solid #2b4c7e;padding-bottom:3px}
+.rcev{columns:2;column-gap:22px;font-size:12px}
+.rs{display:flex;gap:6px;align-items:center;padding:2px 0;border-bottom:1px dotted #d5dbe5;break-inside:avoid;min-height:22px}
+.rs>b{width:18px;text-align:right;color:#1d3a66}
+.rs .hs{display:flex;gap:3px}
+.rs .h{display:inline-block;min-width:19px;height:18px;border:1px solid #c3c9d5;border-radius:4px;text-align:center;line-height:16px;font-size:10.5px;color:#8a93a5}
+.rs .h.dogru{background:#1f7a45;border-color:#1f7a45;color:#fff}
+.rs .h.yanlis{background:#c4262e;border-color:#c4262e;color:#fff}
+.rs .h.anahtar{border:2px solid #1f7a45;color:#1f7a45;font-weight:700;line-height:14px}
+.rs .k{flex:1;color:#b3161d;font-size:11px;line-height:1.2}
+.rs.dogru .k{visibility:hidden}
+.rs .bos{font-size:10px;color:#b3161d}
+.lejant{font-size:11px;color:#5b6880;margin:-4px 0 10px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.roneri{border:1px solid #d5dbe5;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px}
+.roneri ul{margin:4px 0 0 18px;padding:0}.roneri .sp{color:#b3161d;font-weight:600}
 .soru{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line)}
 .soru .no{width:24px;text-align:right;font-weight:600;color:var(--navy)}
 .soru .konu{flex:1;font-size:12px;color:var(--muted);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -60,7 +81,8 @@
   #s-rapor>.yazdirma{display:none!important}
   .rapor{border:0;padding:0;max-width:none}
   .rapor th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .cubuk,.cubuk i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rapor,.rapor *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .rapor{font-size:13px}
 }
 @media(max-width:700px){.rbilgi{grid-template-columns:1fr}.rapor{padding:20px}.sorular{columns:1}}
 </style>
@@ -85,13 +107,13 @@
           <label class="alan">Meslek / Okul<input name="meslek"></label>
           <label class="alan">Tarih<input name="tarih" type="date" required></label>
           <label class="alan">Şube<select name="sube" required></select></label>
-          <label class="alan">Planlama<input name="planlama" placeholder="Ör. Hafta içi akşam"></label>
-          <label class="alan">Seans<input name="seans"></label>
+          <label class="alan">Seans<select name="seans"></select></label>
         </div>
       </div>
       <div id="seviyeler"></div>
       <div class="kart">
         <h2>Değerlendirme</h2>
+        <div class="oneri" id="oneri" aria-live="polite"></div>
         <fieldset style="border:0;padding:0;margin:0 0 14px"><legend style="font-weight:500;font-size:14px;margin-bottom:6px">Başlangıç seviyesi</legend>
           <div class="seviye-sec" id="baslaSec"></div>
         </fieldset>
@@ -116,6 +138,12 @@
       <button class="btn" id="sablonKaydet">Şablonu kaydet</button>
       <span id="sablonDurum" style="color:var(--muted);font-size:14px"></span>
     </div>
+    <div class="kart"><h2>Değerlendirme kuralları</h2><p class="alt">Sistem önerisi bu değerlere göre hesaplanır.</p>
+      <div class="kurallar">
+        <label class="alan">Seviye tamamlama tabanı (%)<small>Bu oranı geçen seviyeyi tamamlamış sayılır</small><input id="kGecme" type="number" min="1" max="100"></label>
+        <label class="alan">Speaking alt sınırı (%)<small>Ardışık iki seviye bu oranla taban arasındaysa</small><input id="kSpeak" type="number" min="0" max="100"></label>
+        <label class="alan">Yakınlık farkı (puan)<small>İki seviyenin oranları arasındaki en fazla fark</small><input id="kYakin" type="number" min="0" max="100"></label>
+      </div></div>
     <div id="sablonAlan"></div>
   </section>
 
@@ -127,6 +155,12 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <script>
 const SECENEK=c=>['T','F','NM'].includes(c)?['T','F','NM']:['A','B','C','D'];
+const SEANSLAR=['H.S.S','H.S.Ö','H.S.A','H.İ.S','H.İ.Ö','H.İ.A','BOŞ ZAMAN'];
+const ACILIM={A1:'Beginner',A2:'Elementary',B1:'Intermediate',B2:'Upper-Intermediate',C1:'Advanced',C2:'Proficiency'};
+const KURAL0={gecme:70,speakingAlt:50,yakinlik:15};
+const kural=()=>Object.assign({},KURAL0,(sablon&&sablon.kurallar)||{});
+const yuzde=s=>s.toplam?Math.round(s.dogru*100/s.toplam):0;
+let elleSecim=false;
 let yuklendi=false,ben=null,sablon=null,cevap={},duzenlenen=null,sonuclar=[],taslak=null,acikRapor=null;
 
 function sekme(ad){
@@ -147,13 +181,46 @@ function puanla(s,c){
   });
 }
 
+/* ---------- sistem önerisi ----------
+   Bir seviyede taban (%70) geçilirse o seviye tamamlanmış sayılır ve bir sonraki seviye çözülmelidir.
+   Tabanın altında kalınan ilk seviye başlangıç seviyesidir.
+   Ardışık iki seviyenin oranları speaking alt sınırı ile taban arasında ve birbirine yakınsa eğitmen speaking yapmalıdır. */
+function oner(sonuc,k){
+  const L=sonuc.map((s,i)=>({...s,i,y:yuzde(s)})),coz=L.filter(s=>s.cozuldu),notlar=[];let seviye='',speaking=false;
+  if(!coz.length)return {seviye:'',notlar:['Cevap girildikçe öneri burada görünür.'],speaking:false};
+  const kalan=coz.find(s=>s.y<k.gecme);
+  if(kalan){
+    seviye=kalan.ad;
+    const atlanan=L.slice(0,kalan.i).filter(s=>!s.cozuldu);
+    if(atlanan.length)notlar.push(`${atlanan.map(s=>s.ad).join(', ')} çözülmedi; öneri yalnızca çözülen bölümlere dayanıyor.`);
+    L.slice(0,kalan.i).filter(s=>s.cozuldu).forEach(s=>notlar.push(`${s.ad}: %${s.y}, tamamlandı.`));
+    notlar.push(`${kalan.ad}: %${kalan.y} (taban %${k.gecme}). Eğitime ${kalan.ad} seviyesinden başlanmalı.`);
+  }else{
+    const son=coz[coz.length-1],sonraki=L[son.i+1];
+    coz.forEach(s=>notlar.push(`${s.ad}: %${s.y}, tamamlandı.`));
+    if(sonraki){seviye=sonraki.ad;notlar.push(`${sonraki.ad} bölümü de çözülmeli. Çözülmezse başlangıç ${sonraki.ad} kabul edilir.`)}
+    else seviye=son.ad;
+  }
+  const ara=s=>s.y>=k.speakingAlt&&s.y<k.gecme;
+  for(let x=0;x<coz.length-1;x++){const a=coz[x],b=coz[x+1];
+    if(b.i===a.i+1&&ara(a)&&ara(b)&&Math.abs(a.y-b.y)<=k.yakinlik){speaking=true;notlar.push(`SPEAKING: ${a.ad} %${a.y} ve ${b.ad} %${b.y} birbirine yakın. Seviyeyi netleştirmek için eğitmen mutlaka speaking yapmalı.`)}}
+  return {seviye,notlar,speaking};
+}
+const oneriHtml=o=>`<b>Sistem önerisi: ${esc(o.seviye)||'—'}</b>${o.speaking?' · <span class="sp">Speaking gerekli</span>':''}<ul>${o.notlar.map(n=>`<li${/^SPEAKING/.test(n)?' class="sp"':''}>${esc(n.replace(/^SPEAKING: /,''))}</li>`).join('')}</ul>`;
+function oneriGuncelle(){
+  if(!sablon)return;const o=oner(puanla(sablon,cevap),kural());
+  $('#oneri').innerHTML=oneriHtml(o);
+  if(!elleSecim){$$('#baslaSec [name=baslangic]').forEach(x=>x.checked=!!o.seviye&&x.value===o.seviye)}
+}
+$('#baslaSec').addEventListener('change',()=>elleSecim=true);
+
 /* ---------- yeni sınav formu ---------- */
 function formCiz(){
   const f=$('#sinavForm');
   $('#sablonYok').hidden=!yuklendi||!!(sablon&&sablon.seviyeler.length);
   f.querySelector('#seviyeler').innerHTML=(sablon?sablon.seviyeler:[]).map((sv,i)=>`
     <details class="seviye" data-i="${i}" ${i===0?'open':''}><summary>${esc(sv.ad)}<span class="skor" id="skor${i}"></span></summary>
-      <div class="sorular">${sv.sorular.map((q,j)=>`<div class="soru"><span class="no">${j+1}</span><span class="konu" title="${esc(q.k)}">${esc(q.k)}</span>
+      <div class="sorular">${sv.sorular.map((q,j)=>`<div class="soru${(cevap[i]||[])[j]===q.c?' dogru':''}"><span class="no">${j+1}</span><span class="konu" title="${esc(q.k)}">${esc(q.k)}</span>
         <span class="secenek" role="group" aria-label="${esc(sv.ad)} soru ${j+1}">${SECENEK(q.c).map(o=>`<button type="button" data-i="${i}" data-j="${j}" data-o="${o}" aria-pressed="${(cevap[i]||[])[j]===o}">${o}</button>`).join('')}</span></div>`).join('')}</div>
     </details>`).join('');
   $('#baslaSec').innerHTML=(sablon?sablon.seviyeler:[]).map(sv=>`<label><input type="radio" name="baslangic" value="${esc(sv.ad)}">${esc(sv.ad)}</label>`).join('');
@@ -161,17 +228,19 @@ function formCiz(){
 }
 function skorlar(){
   if(!sablon)return;
-  puanla(sablon,cevap).forEach((r,i)=>{const el=$('#skor'+i);if(el)el.textContent=r.cozuldu?`${r.dogru} / ${r.toplam} doğru`:'Çözülmedi'});
+  puanla(sablon,cevap).forEach((r,i)=>{const el=$('#skor'+i);if(el)el.textContent=r.cozuldu?`${r.dogru} / ${r.toplam} doğru · %${yuzde(r)}`:'Çözülmedi'});
+  oneriGuncelle();
 }
 $('#seviyeler').addEventListener('click',e=>{
   const b=e.target.closest('button[data-o]');if(!b)return;
   const i=b.dataset.i,j=+b.dataset.j,a=cevap[i]=cevap[i]||[];
   a[j]=a[j]===b.dataset.o?'':b.dataset.o;
   b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.o===a[j]));
+  b.closest('.soru').classList.toggle('dogru',a[j]===sablon.seviyeler[i].sorular[j].c);
   skorlar();
 });
 function formuSifirla(){
-  duzenlenen=null;cevap={};$('#sinavForm').reset();
+  duzenlenen=null;cevap={};elleSecim=false;$('#sinavForm').reset();
   const f=$('#sinavForm');f.tarih.value=bugun();f.sube.value=ben.subeler[0]||'';
   $('#formBaslik').textContent='Öğrenci bilgileri';$('#kaydetBtn').textContent='Kaydet ve raporu göster';$('#formHata').textContent='';
   formCiz();
@@ -182,8 +251,10 @@ $('#sinavForm').onsubmit=async e=>{
   const f=e.target,h=$('#formHata');h.textContent='';
   if(!sablon||!sablon.seviyeler.length){h.textContent='Sınav şablonu hazır değil.';return}
   const cv={};Object.keys(cevap).forEach(k=>{if((cevap[k]||[]).some(Boolean))cv[k]=Array.from({length:sablon.seviyeler[k].sorular.length},(_,j)=>cevap[k][j]||'')});
-  const k={ogrenci:{ad:f.ad.value.trim(),telefon:f.telefon.value.trim(),meslek:f.meslek.value.trim(),planlama:f.planlama.value.trim(),seans:f.seans.value.trim()},
-    tarih:f.tarih.value,sube:f.sube.value,cevaplar:cv,sonuc:puanla(sablon,cevap),
+  const anahtar={};Object.keys(cv).forEach(i=>anahtar[i]=sablon.seviyeler[i].sorular.map(q=>({c:q.c,k:q.k||''})));
+  const sonuc=puanla(sablon,cevap),kurallar=kural();
+  const k={ogrenci:{ad:f.ad.value.trim(),telefon:f.telefon.value.trim(),meslek:f.meslek.value.trim(),seans:f.seans.value},
+    tarih:f.tarih.value,sube:f.sube.value,cevaplar:cv,anahtar,sonuc,kurallar,oneri:oner(sonuc,kurallar),
     baslangic:(f.baslangic&&f.baslangic.value)||'',baslangicNot:f.baslangicNot.value.trim(),not:f.not.value.trim(),guncelleme:ZAMAN()};
   if(!k.ogrenci.ad){h.textContent='Öğrencinin adını yaz.';return}
   if(!Object.keys(cv).length&&!await onayla('Hiç cevap işaretlenmedi. Yine de kaydedilsin mi?','Kaydet'))return;
@@ -198,20 +269,33 @@ $('#sinavForm').onsubmit=async e=>{
 };
 
 /* ---------- rapor ---------- */
+function cevapGorunumu(r){
+  const sv=(sablon&&sablon.seviyeler)||[];
+  return Object.keys(r.cevaplar||{}).sort((a,b)=>a-b).map(i=>{
+    const a=r.cevaplar[i]||[],key=(r.anahtar&&r.anahtar[i])||(sv[i]&&sv[i].sorular)||[],s=(r.sonuc||[])[i]||{};
+    return `<div class="rsev"><h4><span>${esc(s.ad||(sv[i]&&sv[i].ad)||'')}</span><span>${s.dogru??'—'} / ${s.toplam??key.length} doğru · %${yuzde(s)}</span></h4><div class="rcev">
+      ${key.map((q,j)=>{const v=a[j]||'',ok=v===q.c;return `<div class="rs${ok?' dogru':''}"><b>${j+1}</b><span class="hs">${SECENEK(q.c).map(o=>`<span class="h${o===v?(ok?' dogru':' yanlis'):(o===q.c&&!ok?' anahtar':'')}">${o}</span>`).join('')}</span><span class="k">${v?'':'<span class="bos">Boş · </span>'}${esc(q.k)}</span></div>`}).join('')}
+    </div></div>`}).join('');
+}
 function raporGoster(r){
-  acikRapor=r;const o=r.ogrenci||{};
+  acikRapor=r;const o=r.ogrenci||{},k=Object.assign({},KURAL0,r.kurallar||kural());
+  const onr=r.oneri||oner(r.sonuc||[],k);
   const satir=(e,v)=>`<div><b>${e}</b><span>${esc(v)||'—'}</span></div>`;
   $('#rapor').innerHTML=`
     <header><h1>ENGLISH TIME DİL BECERİSİ DEĞERLENDİRME RAPORU</h1><span>İzmir Englishtime${r.sube?' · '+esc(r.sube):''}</span></header>
-    <div class="rbilgi">${satir('Adı Soyadı',o.ad)}${satir('Planlama',o.planlama)}${satir('Meslek',o.meslek)}${satir('Seans',o.seans)}${satir('Tarih',tarihYaz(r.tarih))}${satir('İletişim',o.telefon)}</div>
-    <table><thead><tr><th>Seviye</th><th class="say">Doğru</th><th class="say">Yanlış / Boş</th><th>Başarı</th><th>Eksik konular</th></tr></thead><tbody>
-    ${(r.sonuc||[]).map(s=>{const y=s.toplam?Math.round(s.dogru*100/s.toplam):0;return s.cozuldu
-      ?`<tr><td><b>${esc(s.ad)}</b></td><td class="say">${s.dogru}</td><td class="say">${s.toplam-s.dogru}</td><td>%${y}<div class="cubuk"><i style="width:${y}%"></i></div></td><td>${esc(s.eksik.join(', '))||'—'}</td></tr>`
-      :`<tr><td><b>${esc(s.ad)}</b></td><td colspan="4" style="color:#6b7385">Bu bölüm çözülmedi</td></tr>`}).join('')}
+    <div class="rbilgi">${satir('Adı Soyadı',o.ad)}${satir('Seans',o.seans)}${satir('Meslek',o.meslek)}${satir('İletişim',o.telefon)}${satir('Tarih',tarihYaz(r.tarih))}${satir('Değerlendiren',r.yapanAd)}</div>
+    <table><thead><tr><th>Seviye</th><th class="say">Doğru</th><th class="say">Yanlış / Boş</th><th>Başarı</th><th>Durum (taban %${k.gecme})</th></tr></thead><tbody>
+    ${(r.sonuc||[]).map(s=>{const y=yuzde(s);return s.cozuldu
+      ?`<tr><td><b>${esc(s.ad)}</b></td><td class="say">${s.dogru}</td><td class="say">${s.toplam-s.dogru}</td><td>%${y}<div class="cubuk"><i style="width:${y}%"></i></div></td><td>${y>=k.gecme?'Tamamlandı':'Tamamlanmadı'}</td></tr>`
+      :`<tr><td><b>${esc(s.ad)}</b></td><td colspan="4" style="color:#6b7385">Çözülmedi</td></tr>`}).join('')}
     </tbody></table>
+    <div class="roneri"><b>Sistem önerisi: ${esc(onr.seviye)||'—'}</b>${onr.speaking?' · <span class="sp">Speaking gerekli</span>':''}<ul>${(onr.notlar||[]).map(n=>`<li${/^SPEAKING/.test(n)?' class="sp"':''}>${esc(n.replace(/^SPEAKING: /,''))}</li>`).join('')}</ul></div>
     <div class="basla"><b>BAŞLANGIÇ<br>SEVİYESİ</b><strong>${esc(r.baslangic)||'—'}</strong><span>${esc(r.baslangicNot)}</span></div>
-    <h3>Değerlendirme notu</h3><div class="rnot">${esc(r.not)||' '}</div>
-    <div class="imza"><div>Değerlendiren: ${esc(r.yapanAd||'')}</div><div>Öğrenci / Veli</div></div>`;
+    <h3>Cevaplar</h3>
+    <div class="lejant"><span><span class="rs" style="display:inline-flex;border:0"><span class="h dogru">A</span></span> doğru</span><span><span class="rs" style="display:inline-flex;border:0"><span class="h yanlis">B</span></span> öğrencinin yanlış cevabı</span><span><span class="rs" style="display:inline-flex;border:0"><span class="h anahtar">C</span></span> doğru cevap</span><span>Kırmızı yazı: eksik konu</span></div>
+    ${cevapGorunumu(r)||'<p style="color:#6b7385">Cevap girilmedi.</p>'}
+    <h3>Eğitmen değerlendirmesi</h3><div class="rnot">${esc(r.not)||' '}</div>
+    <div class="imza"><div>Danışman: ${esc(r.yapanAd||'')}</div><div>Eğitmen</div></div>`;
   $('#raporDuzenle').hidden=!(ben.admin||r.yapan===ben.eposta);
   sekme('rapor');
 }
@@ -220,10 +304,12 @@ $('#raporDuzenle').onclick=()=>duzenle(acikRapor);
 function duzenle(r){
   sekme('yeni');duzenlenen=r;const f=$('#sinavForm'),o=r.ogrenci||{};
   cevap={};Object.entries(r.cevaplar||{}).forEach(([k,v])=>cevap[k]=[...v]);formCiz();
-  ['ad','telefon','meslek','planlama','seans'].forEach(n=>f[n].value=o[n]||'');
+  ['ad','telefon','meslek'].forEach(n=>f[n].value=o[n]||'');
+  if(o.seans&&![...f.seans.options].some(x=>x.value===o.seans))f.seans.add(new Option(o.seans,o.seans));f.seans.value=o.seans||'';
+  elleSecim=!!r.baslangic;
   f.tarih.value=r.tarih||'';if(![...f.sube.options].some(x=>x.value===r.sube))f.sube.add(new Option(r.sube,r.sube));f.sube.value=r.sube;
   f.baslangicNot.value=r.baslangicNot||'';f.not.value=r.not||'';
-  const rb=[...f.querySelectorAll('[name=baslangic]')].find(x=>x.value===r.baslangic);if(rb)rb.checked=true;
+  $$('#baslaSec [name=baslangic]').forEach(x=>x.checked=x.value===r.baslangic);
   $('#formBaslik').textContent=o.ad+' · düzenleniyor';$('#kaydetBtn').textContent='Değişiklikleri kaydet';
 }
 
@@ -259,6 +345,7 @@ function taslakOku(){
 }
 function sablonCiz(){
   if(!taslak)taslak=JSON.parse(JSON.stringify(sablon||{seviyeler:[]}));
+  const k=Object.assign({},KURAL0,taslak.kurallar||{});$('#kGecme').value=k.gecme;$('#kSpeak').value=k.speakingAlt;$('#kYakin').value=k.yakinlik;
   $('#sablonAlan').innerHTML=taslak.seviyeler.map((sv,i)=>`
     <details class="seviye" open><summary>${esc(sv.ad)}<span class="skor">${sv.sorular.length} soru</span></summary><div style="padding:0 18px 16px">
       <div class="arac" style="margin-bottom:12px"><label class="alan" style="flex:1;max-width:240px">Seviye adı<input data-p="${i}.ad" value="${esc(sv.ad)}"></label><button class="btn sil kucuk" data-sil-sv="${i}" style="align-self:flex-end">Seviyeyi sil</button></div>
@@ -277,7 +364,10 @@ $('#sablonAlan').onclick=e=>{
 $('#seviyeEkle').onclick=()=>{taslakOku();taslak.seviyeler.push({ad:'Yeni seviye',sorular:Array.from({length:20},()=>({c:'A',k:''}))});sablonCiz()};
 $('#sablonKaydet').onclick=async()=>{
   taslakOku();const b=$('#sablonKaydet');b.disabled=true;
-  const v={seviyeler:taslak.seviyeler.map(s=>({ad:s.ad.trim()||'Seviye',sorular:s.sorular.map(q=>({c:q.c,k:String(q.k||'').trim()}))})),guncelleme:ZAMAN(),guncelleyen:ben.eposta};
+  const sayi=(id,v)=>{const n=parseFloat($(id).value);return isFinite(n)?n:v};
+  const kurallar={gecme:sayi('#kGecme',70),speakingAlt:sayi('#kSpeak',50),yakinlik:sayi('#kYakin',15)};
+  if(!(kurallar.speakingAlt<kurallar.gecme)){bildir('Speaking alt sınırı tamamlama tabanından küçük olmalı.');b.disabled=false;return}
+  const v={seviyeler:taslak.seviyeler.map(s=>({ad:s.ad.trim()||'Seviye',sorular:s.sorular.map(q=>({c:q.c,k:String(q.k||'').trim()}))})),kurallar,guncelleme:ZAMAN(),guncelleyen:ben.eposta};
   try{await db.doc('ayarlar/seviye').set(v);bildir('Şablon kaydedildi');$('#sablonDurum').textContent='Kaydedildi'}catch(e){bildir(hataYaz(e))}
   b.disabled=false;
 };
@@ -291,17 +381,41 @@ $('#excelDosya').onchange=async e=>{
     const sv=excelSablon(XLSX.utils.sheet_to_json(wb.Sheets[ad],{header:1,raw:true,defval:null}));
     if(!sv.length)throw new Error('Tabloda seviye ve soru bulunamadı.');
     if(!await onayla(`“${esc(ad)}” sayfasından ${sv.length} seviye, ${sv.reduce((t,s)=>t+s.sorular.length,0)} soru okundu. Ekrandaki şablonun yerine geçsin mi? Kaydetmeden önce kontrol edebilirsin.`,'Aktar'))return;
-    taslak={seviyeler:sv};sablonCiz();$('#sablonDurum').textContent='Aktarıldı, kaydedilmedi';
+    taslak={seviyeler:sv,kurallar:(taslak&&taslak.kurallar)||(sablon&&sablon.kurallar)||KURAL0};sablonCiz();$('#sablonDurum').textContent='Aktarıldı, kaydedilmedi';
   }catch(er){bildir(er.message)}
 };
-/* Tablodaki her seviye bloğu: cevap | soru no | konu. Seviye adları başlık satırından okunur. */
+/* Seviye adına açılımını ekler: "A1" → "A1 (Beginner)" */
+function seviyeAdi(v){
+  const t=String(v==null?'':v).trim(),m=t.toUpperCase().replace(/[\s-]/g,'').match(/^([ABC][12])/);if(!m)return t||'Seviye';
+  const kalan=t.replace(/^[ABC]\s*-?\s*[12]\s*/i,'').trim();
+  return kalan?`${m[1]} ${kalan.startsWith('(')?kalan:'('+kalan+')'}`:`${m[1]} (${ACILIM[m[1]]})`;
+}
+/* İki tablo düzeni okunur:
+   1) Başlıklı düzen: seviye adı satırı, altında NO | Answer | Topic sütunları (Answer key dosyası)
+   2) Eski düzen: cevap | soru no | konu */
 function excelSablon(rows){
-  const hr=rows.findIndex(r=>(r||[]).some(c=>/^\s*[ABC]\s*-?\s*[12]\s*$/.test(String(c??''))));if(hr<0)return[];
-  const basliklar=rows[hr].map((c,i)=>/^\s*[ABC]\s*-?\s*[12]\s*$/.test(String(c??''))?{i,ad:String(c).replace(/[\s-]/g,'')}:null).filter(Boolean);
+  const lr=rows.findIndex(r=>(r||[]).some(c=>/^(answer|cevap|doğru cevap|key)$/i.test(String(c==null?'':c).trim())));
+  if(lr>=0){
+    const R=rows[lr].map(c=>String(c==null?'':c).trim().toLowerCase()),bas=rows[lr-1]||[];
+    const nolar=R.map((c,i)=>/^(no|soru|soru no|#)$/.test(c)?i:-1).filter(i=>i>=0);
+    return nolar.map((nc,x)=>{
+      const son=x+1<nolar.length?nolar[x+1]:R.length;
+      const ci=R.findIndex((c,i)=>i>nc&&i<son&&/answer|cevap|key/.test(c)),ki=R.findIndex((c,i)=>i>nc&&i<son&&/topic|konu/.test(c));
+      const ad=[nc,nc+1,nc+2].map(i=>bas[i]).find(v=>v!=null&&String(v).trim());
+      const sorular=[];
+      for(let r=lr+1;rows[r]&&rows[r][nc]!=null&&String(rows[r][nc]).trim()!=='';r++){
+        const c=String(rows[r][ci]==null?'':rows[r][ci]).trim().toUpperCase();if(!c)continue;
+        sorular.push({c,k:ki>=0?String(rows[r][ki]==null?'':rows[r][ki]).trim():''});
+      }
+      return {ad:seviyeAdi(ad),sorular};
+    }).filter(s=>s.sorular.length);
+  }
+  const hr=rows.findIndex(r=>(r||[]).some(c=>/^\s*[ABC]\s*-?\s*[12]\b/.test(String(c==null?'':c))));if(hr<0)return[];
+  const basliklar=rows[hr].map((c,i)=>/^\s*[ABC]\s*-?\s*[12]\b/.test(String(c==null?'':c))?{i,ad:seviyeAdi(c)}:null).filter(Boolean);
   const qr=rows.findIndex((r,k)=>k>hr&&(r||[]).some(c=>c===1));if(qr<0)return[];
   return rows[qr].map((c,i)=>c===1?i:-1).filter(i=>i>0).map(nc=>{
     const b=basliklar.filter(x=>x.i<=nc+1).pop();const sorular=[];
-    for(let r=qr,n=1;rows[r]&&rows[r][nc]===n;r++,n++)sorular.push({c:String(rows[r][nc-1]??'').trim().toUpperCase(),k:String(rows[r][nc+1]??'').trim()});
+    for(let r=qr,n=1;rows[r]&&rows[r][nc]===n;r++,n++)sorular.push({c:String(rows[r][nc-1]==null?'':rows[r][nc-1]).trim().toUpperCase(),k:String(rows[r][nc+1]==null?'':rows[r][nc+1]).trim()});
     return {ad:b?b.ad:'Seviye',sorular};
   }).filter(s=>s.sorular.length);
 }
@@ -311,6 +425,7 @@ Panel.hazir.then(async b=>{
   ben=b;
   $('[data-s=sablon]').hidden=!ben.admin;
   const f=$('#sinavForm');f.sube.innerHTML=ben.subeler.map(s=>`<option>${esc(s)}</option>`).join('');
+  f.seans.innerHTML='<option value="">Seçiniz</option>'+SEANSLAR.map(x=>`<option>${esc(x)}</option>`).join('');
   $('#subeFiltre').innerHTML='<option value="">Tüm şubeler</option>'+ben.subeler.map(s=>`<option>${esc(s)}</option>`).join('');
   $('#subeFiltre').hidden=ben.subeler.length<2;
   db.doc('ayarlar/seviye').onSnapshot(d=>{
