@@ -189,7 +189,7 @@ dialog.genis{width:min(980px,calc(100vw - 24px))}
   <!-- ÖĞRETMENLER -->
   <section id="s-ogretmen" hidden>
     <div class="kart"><h2>Öğretmenler</h2>
-      <p class="meta" id="ogtBilgi">Excel’de “Ad Soyad”, “Telefon”, “Branş” ve isteğe bağlı “Şube” sütunları olmalı. Şube sütunu varsa öğretmenler şubelerine dağıtılır.</p>
+      <p class="meta" id="ogtBilgi">Öğretmen ve derslik listesi tüm şubeler için ortaktır. Excel’de “Ad Soyad”, “Telefon” ve “Branş” sütunları olmalı.</p>
       <div class="arac" id="ogtArac" style="margin-bottom:10px"><button class="btn ikincil kucuk" id="ogtYukle">Excel’den yükle</button><input type="file" id="ogtDosya" accept=".xlsx,.xls,.csv" hidden><button class="btn ikincil kucuk" id="ogtEkle">Satır ekle</button></div>
       <div class="tablo"><table><thead><tr><th>Ad soyad</th><th>Telefon</th><th>Branş / dil</th><th>Not</th><th></th></tr></thead><tbody id="ogtListe"></tbody></table></div></div>
     <div class="kart"><h2>Derslikler</h2><label class="alan">Derslik adları<small>Virgülle ayır. Ders programında her derslik için satır açılır. Ör. GEVREK, DOMAT, YEMİŞ</small><textarea class="girdi" id="derslikler" style="min-height:70px"></textarea></label></div>
@@ -230,6 +230,11 @@ const iGun=i=>i?Date.UTC(Math.floor(i/1e4),Math.floor(i/100)%100-1,i%100)/864e5:
 const iYaz=i=>i?String(i%100).padStart(2,'0')+'.'+String(Math.floor(i/100)%100).padStart(2,'0')+'.'+Math.floor(i/1e4):'';
 const isoInt=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?+(m[1]+m[2]+m[3]):0};
 const intIso=i=>i?Math.floor(i/1e4)+'-'+String(Math.floor(i/100)%100).padStart(2,'0')+'-'+String(i%100).padStart(2,'0'):'';
+const ortakAyar=()=>{
+  if(ayar.ortak&&(ayar.ortak.ogretmenler||ayar.ortak.derslikler))return{ogretmenler:ayar.ortak.ogretmenler||[],derslikler:ayar.ortak.derslikler||[]};
+  const og=new Map(),dl=new Set();
+  izinli().forEach(s=>{const a=ayar[s]||{};(a.ogretmenler||[]).forEach(o=>{const k=buyuk(o.ad);if(k&&!og.has(k))og.set(k,{...o,ad:k})});(a.derslikler||[]).forEach(x=>dl.add(x))});
+  return{ogretmenler:[...og.values()],derslikler:[...dl]}};
 const sureYaz=g=>g<60?g+' gün':g<730?Math.round(g/30)+' ay':Math.round(g/365)+' yıl';
 const buyuk=v=>{v=String(v||'').trim();return /[şŞğĞıİçÇöÖüÜ]/.test(v)?v.toLocaleUpperCase('tr-TR'):v.toUpperCase()};
 const prg=e=>String(e||'').replace(/>/g,' › ');
@@ -584,7 +589,7 @@ $('#yeniPlan').onclick=()=>sinifDuzenle(tekSube(),null,{durum:'plan',seans:'H.S.
 $('#yeniSinif').onclick=()=>sinifDuzenle(tekSube(),null,{durum:'aktif',seans:'H.S.S',saat:'09.00-13.00',gun:{},ogr:{}});
 
 function sinifDuzenle(sube,id,c,uyari){
-  const A=ayar[sube]||{},OG=(A.ogretmenler||[]).map(o=>buyuk(o.ad)).filter(Boolean),DL=A.derslikler||[];let ogr=Object.assign({},c.ogr||{});
+  const A=ortakAyar(),OG=(A.ogretmenler||[]).map(o=>buyuk(o.ad)).filter(Boolean),DL=A.derslikler||[];let ogr=Object.assign({},c.ogr||{});
   const d=document.createElement('dialog');d.className='genis';
   const gunAlan=()=>{const b=BLOKLAR.find(x=>x.k===d.querySelector('#cSeans').value)||BLOKLAR[0];
     d.querySelector('#cGunler').innerHTML=b.g.map(([k,ad])=>`<label class="alan">${ad}<input data-gun="${k}" list="ogtListe" value="${esc((c.gun||{})[k]||'')}" placeholder="—"></label>`).join('')};
@@ -633,7 +638,7 @@ function sinifListesi(sube,c){
 
 /* ===== ders programı ===== */
 function programCiz(){
-  const sube=tekSube(),I=isOf(sube),C=Object.entries(I.siniflar||{}),DL=(ayar[sube]||{}).derslikler||[],bg=bugunSay();
+  const sube=tekSube(),I=isOf(sube),C=Object.entries(I.siniflar||{}),DL=ortakAyar().derslikler,bg=bugunSay();
   $('#dpBaslik').textContent=`English Time ${sube} · Ders Programı`;
   $('#dp').innerHTML=BLOKLAR.map(b=>{
     const S=C.filter(([,c])=>(c.durum==='aktif'||c.durum==='plan')&&c.seans===b.k).sort((x,y)=>(x[1].saat||'').localeCompare(y[1].saat||'')||(x[1].derslik||'').localeCompare(y[1].derslik||'','tr'));
@@ -684,7 +689,7 @@ function listelerCiz(tip){
   const kaydet=v=>isYaz(sube,'listeler.'+id,v).catch(er=>bildir(hataYaz(er)));const kopya=()=>JSON.parse(JSON.stringify(l));
   if(e.target.dataset.durum){const v=kopya(),o=v.ogr[e.target.dataset.k];o.d=o.d===e.target.dataset.durum?'':e.target.dataset.durum;return kaydet(v)}
   if(e.target.dataset.cikar){const v=kopya();delete v.ogr[e.target.dataset.cikar];return kaydet(v)}
-  if(e.target.dataset.wa&&mesajAtabilir){const k=e.target.dataset.wa,o=l.ogr[k],A=ayar[sube]||{};
+  if(e.target.dataset.wa&&mesajAtabilir){const k=e.target.dataset.wa,o=l.ogr[k];
     const vars={ad:o.a.split(' ')[0],ogrenci:o.a,tarih:tarihYaz(l.tarih),saat:l.saat||'',yer:l.yer||'',ogretmen:l.ogretmen||'',baslik:l.ad,sube};
     const metin=(l.mesaj||'').replace(/\{(\w+)\}/g,(m,x)=>x in vars?vars[x]:m);
     window.open(`https://wa.me/${waTel(o.t)}?text=${encodeURIComponent(metin)}`,'_blank','noopener');
@@ -699,7 +704,7 @@ function listelerCiz(tip){
     document.body.classList.remove('dpYaz');window.print()}
 });
 function listeDuzenle(tip,sube,id,l){
-  const T=TIPLER[tip],OG=((ayar[sube]||{}).ogretmenler||[]).map(o=>buyuk(o.ad)),DL=(ayar[sube]||{}).derslikler||[];
+  const T=TIPLER[tip],OG=ortakAyar().ogretmenler.map(o=>buyuk(o.ad)),DL=ortakAyar().derslikler;
   const d=document.createElement('dialog');
   d.innerHTML=`<h2>${id?'Düzenle':'Yeni '+T.tekil}</h2><label class="alan">Başlık<input id="lAd" value="${esc(l.ad||'')}"></label>
     <div class="izgara" style="margin-top:10px">${T.alanlar.map(a=>`<label class="alan">${ALAN_AD[a]}<input data-alan="${a}" ${a==='tarih'?'type="date"':''} ${a==='ogretmen'?'list="lOgt"':a==='yer'?'list="lDl"':''} value="${esc(l[a]||'')}"></label>`).join('')}</div>
@@ -715,9 +720,9 @@ function listeDuzenle(tip,sube,id,l){
 }
 
 /* ===== öğretmenler ve derslikler ===== */
-let ogtTaslak=null,ogtSube=null;
+let ogtTaslak=null;
 function ogretmenCiz(){
-  const sube=tekSube();if(ogtSube!==sube||!ogtTaslak){ogtSube=sube;ogtTaslak=JSON.parse(JSON.stringify((ayar[sube]||{}).ogretmenler||[])).map(o=>({...o,ad:buyuk(o.ad)}));$('#derslikler').value=((ayar[sube]||{}).derslikler||[]).join(', ')}
+  if(!ogtTaslak){const A=ortakAyar();ogtTaslak=JSON.parse(JSON.stringify(A.ogretmenler)).map(o=>({...o,ad:buyuk(o.ad)})).sort((a,b)=>a.ad.localeCompare(b.ad,'tr'));$('#derslikler').value=A.derslikler.join(', ')}
   const ro=!yukleyebilir;
   $('#ogtListe').innerHTML=ogtTaslak.map((o,i)=>`<tr data-i="${i}">${['ad','tel','brans','not'].map(k=>`<td><input class="girdi" data-k="${k}" value="${esc(o[k]||'')}" ${ro?'readonly':''} style="margin:0;min-width:120px"></td>`).join('')}<td>${ro?'':`<button class="x" data-sil="${i}" aria-label="Sil">×</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="bos">Öğretmen eklenmedi.</td></tr>';
   $('#ogtArac').hidden=ro;$('#ayarArac').hidden=ro;$('#derslikler').readOnly=ro;
@@ -733,15 +738,15 @@ $('#ogtDosya').onchange=async e=>{
     const H=Object.keys(R[0]),bul=(...a)=>H.find(h=>a.some(x=>sade(h).replace(/[^a-z0-9]/g,'').includes(x)));
     const kAd=bul('adsoyad','adisoyadi','ogretmen','egitmen','isim','ad'),kTel=bul('telefon','tel','gsm'),kBr=bul('brans','dil','ders'),kSb=bul('sube'),kNot=bul('not','aciklama');
     if(!kAd)throw new Error('“Ad Soyad” sütunu bulunamadı.');
-    const G={};R.forEach(r=>{const ad=String(r[kAd]).trim();if(!ad)return;const sb=kSb&&r[kSb]?subeBul(r[kSb]):ogtSube;if(!sb||!izinli().includes(sb))return;
+    const G={ortak:[]},gor=new Set();R.forEach(r=>{const ad=String(r[kAd]).trim();if(!ad||gor.has(buyuk(ad)))return;gor.add(buyuk(ad));const sb='ortak';
       (G[sb]=G[sb]||[]).push({ad:buyuk(ad),tel:kTel?String(r[kTel]).trim():'',brans:kBr?String(r[kBr]).trim():'',not:kNot?String(r[kNot]).trim():''})});
-    const S=Object.keys(G);if(!S.length)throw new Error('Yetkili olduğun şubelere ait öğretmen bulunamadı.');
-    if(!await onayla(S.map(s=>`${esc(s)}: ${G[s].length} öğretmen`).join('<br>')+'<br><br>Bu şubelerin öğretmen listesi yenisiyle değiştirilsin mi?','Yükle'))return;
+    const S=['ortak'];if(!G.ortak.length)throw new Error('Dosyada öğretmen bulunamadı.');
+    if(!await onayla(`${G.ortak.length} öğretmen bulundu.<br><br>Tüm şubelerin ortak öğretmen listesi yenisiyle değiştirilsin mi?`,'Yükle'))return;
     const b=db.batch();S.forEach(s=>b.set(db.doc('egitim_ayar/'+s),{ogretmenler:G[s],guncelleyen:ben.ad,guncelleme:ZAMAN()},{merge:true}));await b.commit();
     ogtTaslak=null;bildir('Öğretmen listesi yüklendi');
   }catch(er){bildir(er.message||hataYaz(er))}
 };
-$('#ayarKaydet').onclick=async()=>{ogtOku();const s=ogtSube;
+$('#ayarKaydet').onclick=async()=>{ogtOku();const s='ortak';
   try{await db.doc('egitim_ayar/'+s).set({ogretmenler:ogtTaslak.filter(o=>o.ad).map(o=>({...o,ad:buyuk(o.ad)})),derslikler:$('#derslikler').value.split(/[,\n]/).map(x=>x.trim().toLocaleUpperCase('tr-TR')).filter(Boolean),guncelleyen:ben.ad,guncelleme:ZAMAN()},{merge:true});
     ogtTaslak=null;$('#ayarDurum').textContent='Kaydedildi';bildir('Kaydedildi')}catch(er){bildir(hataYaz(er))}};
 
@@ -828,6 +833,7 @@ Panel.hazir.then(b=>{
     db.doc('egitim_is/'+s).onSnapshot(d=>{isler[s]=d.exists?d.data():{siniflar:{},listeler:{}};if(sekmeAd!=='ogrenci')ciz()},e=>bildir(hataYaz(e)));
     db.doc('egitim_ayar/'+s).onSnapshot(d=>{ayar[s]=d.exists?d.data():{};if(sekmeAd==='ogretmen'&&!ogtTaslak)ogretmenCiz()},()=>{});
   });
+  db.doc('egitim_ayar/ortak').onSnapshot(d=>{ayar.ortak=d.exists?d.data():null;ogtTaslak=null;if(sekmeAd==='ogretmen')ogretmenCiz();else if(sekmeAd!=='ogrenci')ciz()},e=>bildir(hataYaz(e)));
   if(ben.admin)db.doc('egitim_veri/Diger').get().then(d=>{if(d.exists&&!digerTel.size)digerTel=new Set(d.data().tel||[])}).catch(()=>{});
   if(ben.admin)db.doc('egitim_bekleyen/Diger').onSnapshot(d=>{const v=d.exists?d.data():null;bekleyen.Diger=v?{...v,satirlar:JSON.parse(v.satirlar||'[]')}:null;sonraCiz()},()=>{});
   ciz();
