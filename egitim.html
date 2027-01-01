@@ -16,10 +16,10 @@
 main{max-width:none}
 nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:18px;flex-wrap:wrap}
 nav button{border:0;background:none;padding:10px 14px;border-bottom:3px solid transparent;color:var(--muted);font-weight:500}
-nav button.on{color:#1f4f9f;border-bottom-color:var(--blue)}
+nav button.on{color:#111214;border-bottom-color:var(--sari);font-weight:600}
 .ozetler{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
 .ozetler button{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:130px;text-align:left}
-.ozetler button[aria-pressed=true]{border-color:var(--blue);background:#eef4ff}
+.ozetler button[aria-pressed=true]{border-color:var(--blue);background:#FFFBD1}
 .ozetler b{display:block;font-size:20px;color:var(--navy)}
 .ozetler span{font-size:13px;color:var(--muted)}
 .filtre{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
@@ -28,7 +28,7 @@ td .kisi{font-weight:600}
 .ikinci{font-size:12px;color:var(--muted)}
 td.tel{white-space:nowrap}
 .rz{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;font-weight:600;margin:0 4px 3px 0;white-space:nowrap}
-.rz.aliyor{background:#e3ecfa;color:#1f4f9f}.rz.bekliyor{background:#fff4e5;color:#9a5b00}.rz.alacak{background:#f3e8fd;color:#6a2ea0}
+.rz.aliyor{background:#FFF6A8;color:#111214}.rz.bekliyor{background:#fff4e5;color:#9a5b00}.rz.alacak{background:#f3e8fd;color:#6a2ea0}
 .rz.bitirdi{background:#eaf6ee;color:#1f7a45}.rz.dondu{background:#eef2f8;color:#5b6880}.rz.pasif{background:#f4f4f4;color:#777}
 .gun{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:600;font-size:13px}
 .gun.g1{background:#eaf6ee;color:#1f7a45}.gun.g2{background:#fff4e5;color:#9a5b00}.gun.g3{background:#fde8e8;color:#b3161d}
@@ -63,7 +63,7 @@ dialog{width:min(720px,calc(100vw - 24px))}
 dialog.genis{width:min(980px,calc(100vw - 24px))}
 .sonuc{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:6px}
 .sonuc button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:7px 10px;font-size:14px}
-.sonuc button:hover{background:#eef4ff}
+.sonuc button:hover{background:#FFFBD1}
 /* ders programı */
 .dp{display:grid;grid-template-columns:repeat(auto-fit,minmax(780px,1fr));gap:18px;align-items:start}
 .dpblok{overflow:auto}
@@ -86,7 +86,7 @@ dialog.genis{width:min(980px,calc(100vw - 24px))}
 .maasGun input{display:inline-block}
 .maasOzet{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:14px}
 .maasOzet>div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;box-shadow:var(--golge);position:relative;overflow:hidden}
-.maasOzet>div::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--blue)}
+.maasOzet>div::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--sari)}
 .maasOzet>div.yesil::before{background:#16a34a}.maasOzet>div.kirmizi::before{background:var(--red)}
 .maasOzet b{display:block;font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .maasOzet strong{display:block;font-size:21px;font-weight:700;letter-spacing:-.02em;color:var(--navy);margin:2px 0}
@@ -97,7 +97,7 @@ dialog.genis{width:min(980px,calc(100vw - 24px))}
 .maasTablo th,.maasTablo td{padding:5px 6px;vertical-align:middle}
 .maasTablo thead th{text-align:center}
 .maasTablo tr.ust2 th{font-size:11.5px}
-.maasTablo .gG{background:#eaf0ff!important;color:#1b40ad}.maasTablo .gO{background:#f1ebff!important;color:#5b2bb5}
+.maasTablo .gG{background:#FFF9C4!important;color:#111214}.maasTablo .gO{background:#f1ebff!important;color:#5b2bb5}
 .maasTablo .gA{background:#fdecec!important;color:#a61d24}.maasTablo .gD{background:#fff5e6!important;color:#9a5b00}.maasTablo .gM{background:#e8f6ee!important;color:#15803d}
 .maasTablo td input[type=number]{width:62px;padding:4px 5px;border:1px solid var(--line2);border-radius:7px;text-align:right;font-variant-numeric:tabular-nums;background:#fff}
 .maasTablo td input[data-not]{width:120px;padding:5px 7px;border:1px solid var(--line2);border-radius:7px}

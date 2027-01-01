@@ -2,11 +2,12 @@
 /* İzmir Englishtime panel — ortak tasarım dili
    Renkler: lacivert mürekkep, kraliyet mavisi vurgu, English Time kırmızısı ikincil vurgu. */
 :root{
-  --navy:#13213d;--blue:#2453d6;--blue2:#1b40ad;--blue-soft:#eaf0ff;--red:#d8343c;--red-soft:#fdecec;
-  --ink:#1a2436;--muted:#667085;--line:#e6e9f0;--line2:#d5dae4;--bg:#f4f6fa;--card:#fff;--ok:#15803d;--ok-soft:#e8f6ee;--warn:#b45309;--warn-soft:#fff5e6;
-  --gecis:linear-gradient(135deg,#eef3ff 0%,#f5f0ff 100%);
-  --golge:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
-  --golge2:0 10px 30px -12px rgba(16,24,40,.18);
+  --sari:#FFF200;--sari2:#F2E400;--sari-soft:#FFFBD1;--antrasit:#2B2E33;--siyah:#111214;
+  --navy:#16181c;--blue:#2B2E33;--blue2:#111214;--blue-soft:#FFF9C4;--red:#d8343c;--red-soft:#fdecec;
+  --ink:#1c1e22;--muted:#6b6f78;--line:#e7e7e4;--line2:#d7d7d2;--bg:#f5f5f2;--card:#fff;--ok:#15803d;--ok-soft:#e8f6ee;--warn:#b45309;--warn-soft:#fff5e6;
+  --gecis:linear-gradient(135deg,#fffbd1 0%,#f5f5f2 100%);
+  --golge:0 1px 2px rgba(17,18,20,.04),0 1px 3px rgba(17,18,20,.07);
+  --golge2:0 10px 30px -12px rgba(17,18,20,.22);
   --r:12px;--r2:16px;
 }
 *{box-sizing:border-box}
@@ -15,15 +16,15 @@ body{margin:0;font:14.5px/1.55 Inter,Poppins,-apple-system,BlinkMacSystemFont,"S
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--blue)}
-:focus-visible{outline:3px solid rgba(36,83,214,.35);outline-offset:2px}
+:focus-visible{outline:3px solid #d9ce00;outline-offset:2px}
 main{padding:28px 34px 64px;max-width:1240px}
 h1{margin:0 0 4px;font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--navy);line-height:1.2}
 h2{font-size:16.5px;font-weight:600;letter-spacing:-.01em;color:var(--navy);margin:0 0 12px}
 h3{font-size:14.5px;font-weight:600;margin:0 0 8px;color:var(--navy)}
 .alt{margin:0 0 20px;color:var(--muted);max-width:72ch}
 /* düğmeler */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:10px;border:1px solid var(--blue);background:var(--blue);color:#fff;font-weight:600;font-size:14px;box-shadow:0 1px 2px rgba(16,24,40,.08);transition:background .15s,border-color .15s,box-shadow .15s}
-.btn:hover{background:var(--blue2);border-color:var(--blue2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:10px;border:1px solid var(--sari2);background:var(--sari);color:var(--siyah);font-weight:600;font-size:14px;box-shadow:0 1px 2px rgba(16,24,40,.08);transition:background .15s,border-color .15s,box-shadow .15s}
+.btn:hover{background:var(--sari2);border-color:#d9ce00}
 .btn.ikincil{background:#fff;color:var(--ink);border-color:var(--line2)}
 .btn.ikincil:hover{background:#f8f9fc;border-color:#b9c1d0}
 .btn.sil{background:#fff;color:var(--red);border-color:var(--line2)}
@@ -37,7 +38,7 @@ h3{font-size:14.5px;font-weight:600;margin:0 0 8px;color:var(--navy)}
 .sekmeler,nav.sekme{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:20px;flex-wrap:wrap}
 .sekmeler button{border:0;background:none;padding:10px 14px;border-bottom:2px solid transparent;color:var(--muted);font-weight:500;margin-bottom:-1px}
 .sekmeler button:hover{color:var(--ink)}
-.sekmeler button[aria-selected=true]{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+.sekmeler button[aria-selected=true]{color:var(--siyah);border-bottom-color:var(--sari);font-weight:600}
 /* kart */
 .kart{background:var(--card);border:1px solid var(--line);border-radius:var(--r2);padding:20px 22px;margin-bottom:16px;box-shadow:var(--golge)}
 .izgara{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px 16px}
@@ -45,22 +46,22 @@ h3{font-size:14.5px;font-weight:600;margin:0 0 8px;color:var(--navy)}
 label.alan{display:block;font-weight:500;font-size:13.5px;color:var(--ink)}
 label.alan small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
 label.alan input,label.alan select,label.alan textarea,.girdi{display:block;width:100%;margin-top:5px;padding:9px 12px;border:1px solid var(--line2);border-radius:10px;background:#fff;font-weight:400;transition:border-color .15s,box-shadow .15s}
-label.alan input:focus,label.alan select:focus,label.alan textarea:focus,.girdi:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px rgba(36,83,214,.12)}
+label.alan input:focus,label.alan select:focus,label.alan textarea:focus,.girdi:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 4px rgba(255,242,0,.45)}
 .girdi.dar{display:inline-block;width:auto;margin:0}
 /* tablo */
 .tablo{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--golge)}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em;background:#f9fafc}
-tbody tr:hover td{background:#fafbff}
+th{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;text-transform:uppercase;letter-spacing:.04em;background:#fafaf8}
+tbody tr:hover td{background:#fffef0}
 tr:last-child td{border-bottom:0}
 td.say,th.say{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* bilgi kutuları */
-.bilgi{background:var(--blue-soft);border:1px solid #d6e0fb;border-radius:var(--r);padding:12px 16px;margin-bottom:16px}
+.bilgi{background:var(--sari-soft);border:1px solid #efe58a;border-radius:var(--r);padding:12px 16px;margin-bottom:16px}
 .uyari{background:var(--warn-soft);border:1px solid #f6d9a8;border-radius:var(--r);padding:12px 16px;margin-bottom:16px}
 .bos{padding:44px;text-align:center;color:var(--muted)}
 .hata{color:#b42318;font-size:13.5px;min-height:21px;margin:0}
-#bildirim{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 18px;border-radius:12px;z-index:50;max-width:90vw;box-shadow:var(--golge2);font-weight:500}
+#bildirim{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--siyah);color:#fff;padding:11px 18px;border-radius:12px;z-index:50;max-width:90vw;box-shadow:var(--golge2);font-weight:500}
 dialog{border:0;border-radius:var(--r2);padding:24px 26px;width:min(520px,calc(100vw - 24px));color:var(--ink);box-shadow:0 24px 60px -20px rgba(16,24,40,.45)}
 dialog::backdrop{background:rgba(15,23,42,.5);backdrop-filter:blur(2px)}
 dialog h2{font-size:19px}

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Personel</title>
+<link rel="stylesheet" href="ortak.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="ayar.js"></script>
+<script src="ortak.js"></script>
+<style>
+main{max-width:none}
+nav{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:18px}
+nav button{border:0;background:none;padding:10px 14px;border-bottom:3px solid transparent;color:var(--muted);font-weight:500;margin-bottom:-1px}
+nav button.on{color:var(--siyah);border-bottom-color:var(--sari);font-weight:600}
+.ozetler{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.ozetler button{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:left;box-shadow:var(--golge);position:relative;overflow:hidden}
+.ozetler button::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--line2)}
+.ozetler button[aria-pressed=true]{border-color:var(--siyah)}
+.ozetler button.s1::before{background:var(--sari)}.ozetler button.s2::before{background:#f59e0b}.ozetler button.s3::before{background:var(--red)}.ozetler button.s4::before{background:#16a34a}
+.ozetler b{display:block;font-size:22px;font-weight:700;color:var(--siyah);letter-spacing:-.02em}
+.ozetler span{font-size:12.5px;color:var(--muted)}
+.filtre{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.gorevler{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:14px}
+.gorev{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--golge);border-top:4px solid var(--sari);display:flex;flex-direction:column;gap:8px}
+.gorev.tamam{border-top-color:#16a34a;opacity:.85}.gorev.gecikti{border-top-color:var(--red)}
+.gorev h3{margin:0;font-size:15.5px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.gorev .acik{white-space:pre-wrap;font-size:14px;color:var(--ink);margin:0}
+.meta{font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+.etk{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.etk.acikE{background:var(--sari);color:var(--siyah)}.etk.tamamE{background:#e8f6ee;color:#15803d}.etk.gecE{background:#fdecec;color:#b42318}.etk.bugunE{background:#fff1d6;color:#9a5b00}
+.kisiler{display:flex;flex-wrap:wrap;gap:6px}
+.kisi{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line2);border-radius:999px;padding:2px 10px 2px 4px;font-size:12.5px;background:#fafaf8}
+.kisi i{font-style:normal;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--line);color:var(--muted)}
+.kisi.ok i{background:#16a34a;color:#fff}
+.notlar{font-size:13px;background:#fafaf8;border-radius:10px;padding:8px 10px;margin:0}
+.notlar div+div{margin-top:4px}
+.benim{display:flex;gap:8px;align-items:flex-start;border-top:1px dashed var(--line2);padding-top:10px;margin-top:2px}
+.benim textarea{flex:1;min-height:38px;resize:vertical;padding:7px 10px;border:1px solid var(--line2);border-radius:10px;font-size:13.5px}
+.islemler{display:flex;gap:6px;justify-content:flex-end}
+.btn.yesil{background:#16a34a;border-color:#16a34a;color:#fff}.btn.yesil:hover{background:#12803c}
+.secimler{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px 12px;max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:5px}
+.secimler label{display:flex;gap:8px;align-items:center;font-weight:400;font-size:14px}
+.secimler label.izinli{color:var(--muted);text-decoration:line-through}
+/* shift */
+.shiftUst{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.aciklama{display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.aciklama span{display:inline-flex;align-items:center;gap:5px}
+.kod{display:inline-block;min-width:22px;text-align:center;border-radius:6px;padding:1px 6px;font-weight:700;font-size:12px}
+.kA,.sel-A{background:#FFF200;color:#111214}.kR,.sel-R{background:#e9eaec;color:#2B2E33}.kK,.sel-K{background:#2B2E33;color:#fff}.kI,.sel-I{background:#fde3e3;color:#b42318}
+.shift{overflow:auto;max-height:calc(100vh - 230px)}
+.shift table{font-size:13px;border-collapse:separate;border-spacing:0}
+.shift th,.shift td{padding:4px 6px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;text-align:center;vertical-align:middle}
+.shift thead th{position:sticky;top:0;z-index:2;background:#fafaf8;text-transform:none;letter-spacing:0;font-size:12.5px;color:var(--siyah)}
+.shift thead th .x{border:0;background:none;color:var(--red);font-size:16px;padding:0 0 0 4px}
+.shift td.gun,.shift th.gun{position:sticky;left:0;z-index:1;background:#fff;text-align:left;font-weight:600;min-width:120px}
+.shift thead th.gun{z-index:3;background:#fafaf8}
+.shift tr.hs td.gun{color:var(--red)}
+.shift tr.hs td{background:#fcfcfa}
+.shift tr.bugun td{box-shadow:inset 0 2px 0 var(--sari),inset 0 -2px 0 var(--sari)}
+.shift select{border:1px solid transparent;border-radius:7px;padding:4px 6px;font-weight:600;font-size:12.5px;min-width:96px;background:#fff;cursor:pointer}
+.shift select:hover{border-color:var(--line2)}
+.shift select.sel-{color:var(--muted);font-weight:400}
+.shift select.sel-A{background:#FFF200;color:#111214}.shift select.sel-R{background:#e9eaec;color:#2B2E33}.shift select.sel-K{background:#2B2E33;color:#fff}.shift select.sel-I{background:#fde3e3;color:#b42318}
+.shift select option{background:#fff;color:#111214}
+.shift tfoot td{background:#fafaf8;font-size:12px;font-weight:600;position:sticky;bottom:0}
+.shift .hucre{display:inline-block;min-width:80px;border-radius:7px;padding:3px 6px;font-weight:600;font-size:12.5px}
+#yazdir{display:none}
+@media print{body *{visibility:hidden}#yazdir,#yazdir *{visibility:visible}#yazdir{display:block;position:absolute;left:0;top:0;width:100%}#yazdir table{border-collapse:collapse;width:100%;font-size:10px}#yazdir td,#yazdir th{border:1px solid #999;padding:2px 4px;text-align:center}@page{size:A4 landscape;margin:8mm}}
+</style>
+</head>
+<body>
+<main>
+  <div class="ust"><div><h1>Personel</h1><p class="alt" id="altBilgi">Yükleniyor…</p></div>
+    <div class="arac"><select class="girdi dar" id="sube" aria-label="Şube"></select></div></div>
+  <nav><button data-t="gorev" class="on">Görevler</button><button data-t="shift">Aylık Shift</button></nav>
+
+  <section id="s-gorev">
+    <div class="ozetler" id="ozetler"></div>
+    <div class="filtre">
+      <button class="btn" id="yeniGorev" hidden>Yeni görev</button>
+      <select class="girdi dar" id="fKim" aria-label="Kimin görevleri"><option value="ben">Bana atananlar</option><option value="tum">Şubenin tüm görevleri</option><option value="benim">Benim oluşturduklarım</option></select>
+      <input class="girdi dar" id="fAra" type="search" placeholder="Görevlerde ara" aria-label="Görevlerde ara" style="min-width:220px">
+    </div>
+    <div class="gorevler" id="gorevler"></div>
+  </section>
+
+  <section id="s-shift" hidden>
+    <div class="shiftUst"><div class="arac">
+        <input class="girdi dar" id="ay" type="month" aria-label="Ay">
+        <button class="btn" id="kisiEkle" hidden>Personel ekle</button>
+        <button class="btn ikincil" id="oncekiKopya" hidden>Önceki aydaki personeli getir</button>
+        <button class="btn ikincil" id="shiftYazdir">Yazdır</button></div>
+      <div class="aciklama"><span><b class="kod kA">A</b> Açılış</span><span><b class="kod kR">R</b> Aracı</span><span><b class="kod kK">K</b> Kapanış</span><span><b class="kod kI">İ</b> İzinli</span></div></div>
+    <div class="tablo shift" id="shiftTablo"></div>
+    <p class="ikinci" id="shiftNot" style="margin-top:8px;font-size:12.5px;color:var(--muted)"></p>
+  </section>
+</main>
+<div id="yazdir"></div>
+<script>
+const SHIFT_AD={A:'Açılış',R:'Aracı',K:'Kapanış',I:'İzinli'};
+const GUN_AD=['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+const ek=e=>String(e||'').toLowerCase().replace(/[^a-z0-9]/g,'_');
+const yeniId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const gunFark=iso=>{if(!iso)return null;const [y,m,d]=iso.split('-').map(Number),b=new Date();return Math.round((Date.UTC(y,m-1,d)-Date.UTC(b.getFullYear(),b.getMonth(),b.getDate()))/864e5)};
+const zYaz=t=>t?new Date(t).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+let ben=null,yonetir=false,sekmeAd='gorev',EKIP={},GOREV={},SHIFT={};
+const izinli=()=>ben.subeler.filter(s=>SUBELER.includes(s));
+const sube=()=>$('#sube').value;
+const benE=()=>ek(ben.eposta);
+const subeEkibi=s=>Object.entries(EKIP).filter(([,k])=>(k.subeler||[]).includes(s)).sort((a,b)=>a[1].ad.localeCompare(b[1].ad,'tr'));
+const kisiAd=(k,g)=>(EKIP[k]&&EKIP[k].ad)||(g&&g.atananAd&&g.atananAd[k])||k;
+const bas2=a=>String(a||'?').split(/\s+/).map(x=>x[0]).slice(0,2).join('').toLocaleUpperCase('tr-TR');
+function izinliMi(s,k,iso){if(!iso)return false;const a=((SHIFT[s]||{}).aylar||{})[iso.slice(0,7)];return !!(a&&a.g&&a.g[iso.slice(8)]&&a.g[iso.slice(8)][k]==='I')}
+
+/* ---------- sekmeler ---------- */
+function sekme(ad){sekmeAd=ad;$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===ad));$('#s-gorev').hidden=ad!=='gorev';$('#s-shift').hidden=ad!=='shift';ciz()}
+$$('nav button').forEach(b=>b.onclick=()=>sekme(b.dataset.t));
+$('#sube').onchange=ciz;
+function ciz(){if(!ben)return;sekmeAd==='gorev'?gorevCiz():shiftCiz()}
+
+/* ---------- görevler ---------- */
+let fDurum='acik';
+function gorevDurum(g){
+  const A=g.atananlar||[],T=g.tamam||{},bitti=A.length&&A.every(k=>T[k]);
+  const f=gunFark(g.son);return bitti?'tamam':f!=null&&f<0?'gecikti':f===0?'bugun':'acik';
+}
+function gorevCiz(){
+  const s=sube(),G=Object.entries((GOREV[s]||{}).gorevler||{}),kim=$('#fKim').value,q=sade($('#fAra').value).trim(),me=benE();
+  const gorunur=G.filter(([,g])=>kim==='ben'?(g.atananlar||[]).includes(me):kim==='benim'?g.olusturanE===ben.eposta:true);
+  const say=d=>gorunur.filter(([,g])=>{const x=gorevDurum(g);return d==='acik'?x!=='tamam':x===d}).length;
+  $('#ozetler').innerHTML=[['acik','Açık görev','s1'],['bugun','Bugün son gün','s2'],['gecikti','Geciken','s3'],['tamam','Tamamlanan','s4'],['tum','Tümü','']].map(([d,ad,c])=>
+    `<button class="${c}" data-d="${d}" aria-pressed="${fDurum===d}"><b>${d==='tum'?gorunur.length:say(d)}</b><span>${ad}</span></button>`).join('');
+  const L=gorunur.filter(([,g])=>{const x=gorevDurum(g);return(fDurum==='tum'||(fDurum==='acik'?x!=='tamam':x===fDurum))&&(!q||sade(g.baslik+' '+(g.aciklama||'')).includes(q))})
+    .sort((a,b)=>{const da=gorevDurum(a[1])==='tamam',dbb=gorevDurum(b[1])==='tamam';return da-dbb||String(a[1].son||'9').localeCompare(String(b[1].son||'9'))||(b[1].t||0)-(a[1].t||0)});
+  $('#gorevler').innerHTML=L.map(([id,g])=>{
+    const d=gorevDurum(g),f=gunFark(g.son),A=g.atananlar||[],T=g.tamam||{},N=g.notlar||{},benimGorev=A.includes(me),ben_tamam=!!T[me],sahibi=ben.admin||g.olusturanE===ben.eposta||(yonetir&&izinli().includes(s));
+    const etk=d==='tamam'?'<span class="etk tamamE">Tamamlandı</span>':d==='gecikti'?`<span class="etk gecE">${-f} gün gecikti</span>`:d==='bugun'?'<span class="etk bugunE">Bugün son gün</span>':`<span class="etk acikE">${f!=null?f+' gün kaldı':'Açık'}</span>`;
+    const notlar=A.filter(k=>N[k]).map(k=>`<div><b>${esc(kisiAd(k,g))}:</b> ${esc(N[k])}</div>`).join('');
+    const bugunIzin=benimGorev&&izinliMi(s,me,bugun());
+    return `<article class="gorev ${d==='tamam'?'tamam':d==='gecikti'?'gecikti':''}" data-id="${id}">
+      <h3><span>${esc(g.baslik)}</span>${etk}</h3>
+      ${g.aciklama?`<p class="acik">${esc(g.aciklama)}</p>`:''}
+      <div class="meta"><span>Eklenme: <b>${esc(zYaz(g.t))}</b></span><span>Başlangıç: <b>${esc(tarihYaz(g.bas))}</b></span><span>Son tarih: <b>${esc(tarihYaz(g.son))||'—'}</b></span><span>Oluşturan: ${esc(g.olusturan||'')}</span></div>
+      <div class="kisiler">${A.map(k=>`<span class="kisi${T[k]?' ok':''}" title="${T[k]?'Tamamladı · '+esc(zYaz(T[k].t)):'Bekliyor'}"><i>${T[k]?'✓':esc(bas2(kisiAd(k,g)))}</i>${esc(kisiAd(k,g))}</span>`).join('')}</div>
+      ${notlar?`<div class="notlar">${notlar}</div>`:''}
+      ${benimGorev?`<div class="benim"><textarea data-not placeholder="Not ekle (ör. yapıldı, şu eksik kaldı…)" aria-label="Görev notu">${esc(N[me]||'')}</textarea>
+        ${ben_tamam?`<button class="btn ikincil kucuk" data-a="geri">Geri al</button>`:`<button class="btn yesil kucuk" data-a="tamam" ${bugunIzin?'disabled title="Bugün shift’te izinlisin"':''}>Tamamlandı</button>`}</div>${bugunIzin?'<p class="meta" style="color:var(--red)">Bugün shift tablosunda izinli görünüyorsun.</p>':''}`:''}
+      ${sahibi?`<div class="islemler"><button class="btn ikincil kucuk" data-a="duzenle">Düzenle</button><button class="btn sil kucuk" data-a="sil">Sil</button></div>`:''}
+    </article>`}).join('')||`<p class="bos" style="grid-column:1/-1">${kim==='ben'?'Sana atanmış bu durumda görev yok.':'Bu durumda görev yok.'}</p>`;
+  $('#yeniGorev').hidden=!yonetir;
+  $('#fKim option[value=tum]').hidden=!yonetir;$('#fKim option[value=benim]').hidden=!yonetir;
+}
+$('#ozetler').onclick=e=>{const b=e.target.closest('[data-d]');if(b){fDurum=b.dataset.d;gorevCiz()}};
+$('#fKim').onchange=gorevCiz;$('#fAra').oninput=gorevCiz;
+async function gorevYaz(s,yol,deger){const ref=db.doc('personel_gorev/'+s);
+  try{await ref.update({[yol]:deger})}catch(e){if(e.code==='not-found'){await ref.set({gorevler:{}});await ref.update({[yol]:deger})}else throw e}}
+$('#gorevler').addEventListener('click',async e=>{
+  const a=e.target.dataset.a,kart=e.target.closest('[data-id]');if(!a||!kart)return;const s=sube(),id=kart.dataset.id,g=GOREV[s].gorevler[id],me=benE();
+  try{
+    if(a==='tamam'){if(izinliMi(s,me,bugun()))return bildir('Bugün izinli görünüyorsun; görev tamamlanamaz.');
+      const not=kart.querySelector('[data-not]').value.trim();await gorevYaz(s,`gorevler.${id}.tamam.${me}`,{t:Date.now(),ad:ben.ad});if(not!==((g.notlar||{})[me]||''))await gorevYaz(s,`gorevler.${id}.notlar.${me}`,not);bildir('Görev tamamlandı olarak işaretlendi')}
+    if(a==='geri')await db.doc('personel_gorev/'+s).update({[`gorevler.${id}.tamam.${me}`]:firebase.firestore.FieldValue.delete()});
+    if(a==='duzenle')gorevDialog(s,id,g);
+    if(a==='sil'&&await onayla(`“${esc(g.baslik)}” görevi silinsin mi?`,'Sil',true))await db.doc('personel_gorev/'+s).update({[`gorevler.${id}`]:firebase.firestore.FieldValue.delete()});
+  }catch(er){bildir(hataYaz(er))}
+});
+$('#gorevler').addEventListener('change',async e=>{if(!e.target.hasAttribute('data-not'))return;const kart=e.target.closest('[data-id]'),s=sube();
+  try{await gorevYaz(s,`gorevler.${kart.dataset.id}.notlar.${benE()}`,e.target.value.trim());bildir('Not kaydedildi')}catch(er){bildir(hataYaz(er))}});
+$('#yeniGorev').onclick=()=>gorevDialog(sube(),null,{baslik:'',aciklama:'',bas:bugun(),son:'',atananlar:[]});
+function gorevDialog(s,id,g){
+  const d=document.createElement('dialog');d.style.width='min(640px,calc(100vw - 24px))';
+  d.innerHTML=`<h2>${id?'Görevi düzenle':'Yeni görev'}</h2>
+    <label class="alan">Görev<input id="gBas" value="${esc(g.baslik)}" placeholder="ör. Bekleyen öğrencileri ara" required></label>
+    <label class="alan" style="margin-top:10px">Açıklama<textarea class="girdi" id="gAcik" style="min-height:80px">${esc(g.aciklama||'')}</textarea></label>
+    <div class="izgara" style="margin-top:10px"><label class="alan">Başlangıç tarihi<input type="date" id="gBasT" value="${esc(g.bas||bugun())}"></label><label class="alan">Son tarih<input type="date" id="gSon" value="${esc(g.son||'')}"></label></div>
+    <div style="margin-top:12px"><b style="font-size:13.5px">Kime atansın?</b> <button type="button" class="btn ikincil kucuk" id="gHepsi">Hepsini seç</button>
+      <div class="secimler" id="gKisi"></div><p class="meta" style="margin-top:4px">Üstü çizili kişiler başlangıç gününde shift tablosunda izinli; onlara bu tarihte görev başlatılamaz.</p></div>
+    <p class="hata" id="gHata"></p>
+    <div class="son"><button class="btn ikincil" value="0">Vazgeç</button><button class="btn" value="1">${id?'Kaydet':'Yayınla'}</button></div>`;
+  document.body.append(d);
+  const kisiCiz=()=>{const t=d.querySelector('#gBasT').value,sec=new Set([...d.querySelectorAll('#gKisi input:checked')].map(i=>i.value));if(!d._ilk){(g.atananlar||[]).forEach(k=>sec.add(k));d._ilk=1}
+    const L=subeEkibi(s);(g.atananlar||[]).forEach(k=>{if(!L.some(([x])=>x===k))L.push([k,{ad:kisiAd(k,g)}])});
+    d.querySelector('#gKisi').innerHTML=L.map(([k,v])=>{const iz=izinliMi(s,k,t);return `<label class="${iz?'izinli':''}" title="${iz?'Bu tarihte izinli':''}"><input type="checkbox" value="${esc(k)}" ${sec.has(k)&&!iz?'checked':''} ${iz?'disabled':''}> ${esc(v.ad)}${v.rol==='mudur'?' <span class="meta">(müdür)</span>':''}</label>`}).join('')||'<p class="meta">Bu şubede personel yok. Kullanıcılar bölümünden şube ve “Personel” sekmesi tanımlanmalı.</p>'};
+  kisiCiz();d.querySelector('#gBasT').onchange=kisiCiz;
+  d.querySelector('#gHepsi').onclick=()=>d.querySelectorAll('#gKisi input:not(:disabled)').forEach(i=>i.checked=true);
+  d.onclick=async e=>{if(e.target.value==='0'){d.close();d.remove()}if(e.target.value!=='1')return;
+    const baslik=d.querySelector('#gBas').value.trim(),bas=d.querySelector('#gBasT').value,son=d.querySelector('#gSon').value,A=[...d.querySelectorAll('#gKisi input:checked')].map(i=>i.value),h=d.querySelector('#gHata');
+    if(!baslik)return h.textContent='Görevi yaz.';if(!A.length)return h.textContent='En az bir kişi seç.';if(son&&bas&&son<bas)return h.textContent='Son tarih başlangıçtan önce olamaz.';
+    const iz=A.filter(k=>izinliMi(s,k,bas));if(iz.length)return h.textContent=`${iz.map(k=>kisiAd(k,g)).join(', ')} ${tarihYaz(bas)} günü izinli; bu tarihte görev başlatılamaz.`;
+    const ad={};A.forEach(k=>ad[k]=kisiAd(k,g));
+    const v={...g,baslik,aciklama:d.querySelector('#gAcik').value.trim(),bas,son,atananlar:A,atananAd:ad,tamam:g.tamam||{},notlar:g.notlar||{},goruldu:g.goruldu||{},olusturan:g.olusturan||ben.ad,olusturanE:g.olusturanE||ben.eposta,t:g.t||Date.now(),yayin:true};
+    Object.keys(v.tamam).forEach(k=>{if(!A.includes(k))delete v.tamam[k]});
+    try{await gorevYaz(s,'gorevler.'+(id||yeniId()),v);d.close();d.remove();bildir(id?'Görev güncellendi':'Görev yayınlandı; atanan personelin ekranına uyarı gidecek')}catch(er){h.textContent=hataYaz(er)}};
+  d.oncancel=()=>d.remove();d.showModal();
+}
+
+/* ---------- aylık shift ---------- */
+const ayAnahtar=()=>$('#ay').value||bugun().slice(0,7);
+const ayVeri=(s,k)=>((SHIFT[s]||{}).aylar||{})[k]||{kisiler:[],ad:{},g:{}};
+async function shiftYaz(s,yol,deger){const ref=db.doc('personel_shift/'+s);
+  try{await ref.update({[yol]:deger})}catch(e){if(e.code==='not-found'){await ref.set({aylar:{}});await ref.update({[yol]:deger})}else throw e}}
+function shiftCiz(){
+  const s=sube(),k=ayAnahtar(),A=ayVeri(s,k),[y,m]=k.split('-').map(Number),n=new Date(y,m,0).getDate(),K=A.kisiler||[],bg=bugun();
+  $('#kisiEkle').hidden=!yonetir;
+  const onceki=(()=>{const pm=m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,'0')}`;return ayVeri(s,pm)})();
+  $('#oncekiKopya').hidden=!yonetir||K.length||!(onceki.kisiler||[]).length;
+  const say=(kk,c)=>Object.values(A.g||{}).filter(x=>x[kk]===c).length;
+  let h=`<table><thead><tr><th class="gun">${esc(new Date(y,m-1,1).toLocaleDateString('tr-TR',{month:'long',year:'numeric'}))}</th>${K.map(kk=>`<th>${esc(kisiAd(kk,{atananAd:A.ad}))}${yonetir?`<button class="x" data-cikar="${esc(kk)}" aria-label="${esc(kisiAd(kk,{atananAd:A.ad}))} çıkar">×</button>`:''}</th>`).join('')}</tr></thead><tbody>`;
+  for(let d=1;d<=n;d++){const dd=String(d).padStart(2,'0'),iso=`${k}-${dd}`,wd=new Date(y,m-1,d).getDay(),G=(A.g||{})[dd]||{};
+    h+=`<tr class="${wd===0||wd===6?'hs':''}${iso===bg?' bugun':''}"><td class="gun">${dd} ${GUN_AD[wd]}</td>${K.map(kk=>{const v=G[kk]||'';
+      return `<td>${yonetir?`<select data-gun="${dd}" data-k="${esc(kk)}" class="sel-${v}" aria-label="${dd} ${esc(kisiAd(kk,{atananAd:A.ad}))}"><option value="">—</option>${Object.entries(SHIFT_AD).map(([c,ad])=>`<option value="${c}" ${v===c?'selected':''}>${ad}</option>`).join('')}</select>`:(v?`<span class="hucre sel-${v}">${SHIFT_AD[v]}</span>`:'<span class="meta">—</span>')}</td>`}).join('')}</tr>`}
+  h+=`</tbody>${K.length?`<tfoot><tr><td class="gun">Toplam</td>${K.map(kk=>`<td><b class="kod kA">${say(kk,'A')}</b> <b class="kod kR">${say(kk,'R')}</b> <b class="kod kK">${say(kk,'K')}</b> <b class="kod kI">${say(kk,'I')}</b></td>`).join('')}</tr></tfoot>`:''}</table>`;
+  const kap=$('#shiftTablo'),st=kap.scrollTop,sl=kap.scrollLeft;
+  kap.innerHTML=K.length?h:`<p class="bos">${yonetir?'Bu ay için personel eklenmedi. “Personel ekle” ile şubedeki kullanıcıları sütun olarak ekle.':'Bu ay için shift henüz hazırlanmadı.'}</p>`;
+  kap.scrollTop=st;kap.scrollLeft=sl;
+  $('#shiftNot').textContent=K.length?(yonetir?'Her hücreden Açılış, Aracı, Kapanış ya da İzinli seç; değişiklik anında kaydedilir. İzinli günlerde o kişiye görev başlatılamaz.':'Shift tablosunu şube müdürü ve yönetici düzenler.'):'';
+}
+$('#ay').onchange=shiftCiz;
+$('#shiftTablo').addEventListener('focusout',()=>setTimeout(()=>{if(!$('#shiftTablo').contains(document.activeElement))shiftCiz()},60));
+$('#shiftTablo').addEventListener('change',async e=>{const x=e.target;if(!x.dataset.gun)return;const s=sube(),k=ayAnahtar();x.className='sel-'+x.value;
+  try{if(x.value)await shiftYaz(s,`aylar.${k}.g.${x.dataset.gun}.${x.dataset.k}`,x.value);else await db.doc('personel_shift/'+s).update({[`aylar.${k}.g.${x.dataset.gun}.${x.dataset.k}`]:firebase.firestore.FieldValue.delete()})}catch(er){bildir(hataYaz(er))}});
+$('#shiftTablo').addEventListener('click',async e=>{const kk=e.target.dataset.cikar;if(!kk)return;const s=sube(),k=ayAnahtar(),A=ayVeri(s,k);
+  if(!await onayla(`${esc(kisiAd(kk,{atananAd:A.ad}))} bu ayın shift tablosundan çıkarılsın mı? Girilmiş günleri de silinir.`,'Çıkar',true))return;
+  const v=JSON.parse(JSON.stringify(A));v.kisiler=(v.kisiler||[]).filter(x=>x!==kk);Object.values(v.g||{}).forEach(G=>delete G[kk]);try{await shiftYaz(s,'aylar.'+k,v)}catch(er){bildir(hataYaz(er))}});
+$('#kisiEkle').onclick=()=>{
+  const s=sube(),k=ayAnahtar(),A=ayVeri(s,k),L=subeEkibi(s).filter(([x])=>!(A.kisiler||[]).includes(x));
+  const d=document.createElement('dialog');
+  d.innerHTML=`<h2>Shift’e personel ekle</h2><p class="meta">${esc(s)} şubesine tanımlı kullanıcılar</p><div class="secimler" id="kkSec">${L.map(([x,v])=>`<label><input type="checkbox" value="${esc(x)}"> ${esc(v.ad)}</label>`).join('')||'<p class="meta">Eklenebilecek kullanıcı yok. Kullanıcılar bölümünden şube ve “Personel” sekmesi tanımlanmalı.</p>'}</div>
+    <div class="son"><button class="btn ikincil" value="0">Vazgeç</button><button class="btn" value="1">Ekle</button></div>`;
+  document.body.append(d);
+  d.onclick=async e=>{if(e.target.value==='0'){d.close();d.remove()}if(e.target.value!=='1')return;const S=[...d.querySelectorAll('#kkSec input:checked')].map(i=>i.value);if(!S.length)return;
+    const v=JSON.parse(JSON.stringify(A));v.kisiler=[...(v.kisiler||[]),...S];v.ad=v.ad||{};S.forEach(x=>v.ad[x]=EKIP[x].ad);v.g=v.g||{};
+    try{await shiftYaz(s,'aylar.'+k,v);d.close();d.remove()}catch(er){bildir(hataYaz(er))}};
+  d.oncancel=()=>d.remove();d.showModal();
+};
+$('#oncekiKopya').onclick=async()=>{const s=sube(),k=ayAnahtar(),[y,m]=k.split('-').map(Number),pm=m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,'0')}`,P=ayVeri(s,pm);
+  try{await shiftYaz(s,'aylar.'+k,{kisiler:[...(P.kisiler||[])],ad:{...(P.ad||{})},g:{}});bildir('Önceki aydaki personel eklendi')}catch(er){bildir(hataYaz(er))}};
+$('#shiftYazdir').onclick=()=>{const s=sube(),k=ayAnahtar(),A=ayVeri(s,k),[y,m]=k.split('-').map(Number),n=new Date(y,m,0).getDate(),K=A.kisiler||[];
+  let h=`<h2>English Time ${esc(s)} · ${esc(new Date(y,m-1,1).toLocaleDateString('tr-TR',{month:'long',year:'numeric'}))} shift</h2><table><thead><tr><th>Gün</th>${K.map(kk=>`<th>${esc(kisiAd(kk,{atananAd:A.ad}))}</th>`).join('')}</tr></thead><tbody>`;
+  for(let d=1;d<=n;d++){const dd=String(d).padStart(2,'0'),G=(A.g||{})[dd]||{};h+=`<tr><td>${dd} ${GUN_AD[new Date(y,m-1,d).getDay()]}</td>${K.map(kk=>`<td>${G[kk]?SHIFT_AD[G[kk]]:''}</td>`).join('')}</tr>`}
+  $('#yazdir').innerHTML=h+'</tbody></table>';window.print()};
+
+/* ---------- başlat ---------- */
+Panel.hazir.then(b=>{
+  ben=b;yonetir=ben.admin||ben.rol==='mudur';
+  const S=izinli();if(!S.length){$('main').innerHTML='<p class="bos">Hesabına şube tanımlanmamış. Yöneticine başvur.</p>';return}
+  $('#sube').innerHTML=S.map(s=>`<option>${esc(s)}</option>`).join('');$('#sube').hidden=S.length<2;
+  $('#ay').value=bugun().slice(0,7);
+  if(yonetir)$('#fKim').value='tum';
+  $('#altBilgi').textContent=yonetir?'Görev oluştur, personelin ilerlemesini izle ve aylık shift’i hazırla.':'Sana atanan görevler ve şubenin aylık shift tablosu.';
+  db.doc('personel_ekip/liste').onSnapshot(d=>{EKIP=d.exists?(d.data().kisiler||{}):{};ciz()},()=>{});
+  S.forEach(s=>{
+    db.doc('personel_gorev/'+s).onSnapshot(d=>{GOREV[s]=d.exists?d.data():{gorevler:{}};if(sekmeAd==='gorev')gorevCiz()},e=>bildir(hataYaz(e)));
+    db.doc('personel_shift/'+s).onSnapshot(d=>{SHIFT[s]=d.exists?d.data():{aylar:{}};if(sekmeAd==='shift'){if(!$('#shiftTablo').contains(document.activeElement))shiftCiz()}},e=>bildir(hataYaz(e)));
+  });
+  /* panelden gelen "göründü" işareti: görevler sekmesi açıldığında bana atanan yeni görevleri görüldü yap */
+  ciz();
+});
+</script>
+</body>
+</html>
