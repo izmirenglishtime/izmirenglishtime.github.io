@@ -13,17 +13,37 @@
 <script src="ayar.js"></script>
 <script src="ortak.js"></script>
 <style>
-.vurgu{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px}
-.vurgu div{background:var(--gecis);border-radius:12px;padding:14px 20px;min-width:220px}
-.vurgu b{display:block;font-size:13px;font-weight:500}
-.vurgu strong{font-size:24px;color:#1d3a66}
-.fiyat{background:none;border:0;padding:0;color:inherit;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;border-bottom:1px dashed #9aa8c0}
+.vurgu{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:22px}
+.vurgu div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 20px;box-shadow:var(--golge);position:relative;overflow:hidden}
+.vurgu div::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--blue)}
+.vurgu div.kirmizi::before{background:var(--red)}
+.vurgu b{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.vurgu strong{display:block;font-size:26px;font-weight:700;letter-spacing:-.02em;color:var(--navy);margin-top:2px}
+.vurgu span{font-size:12.5px;color:var(--muted)}
+.fiyat{background:none;border:0;padding:0;color:var(--ink);font:inherit;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;border-bottom:1px dashed #b3bccd}
 .fiyat:hover{color:var(--blue);border-bottom-color:var(--blue)}
-.ay{display:block;font-size:12px;color:var(--muted)}
-.bloklar{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-.blok{border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.blok h3{background:#eef2f8;padding:8px 12px;margin:0;font-size:14px}
-.blok table td{padding:7px 12px}
+.ay{display:block;font-size:12px;color:var(--muted);font-weight:400}
+/* bölümler: ana tablo solda, kur uzatma / özel ders sağda */
+.bolum{margin-bottom:28px}
+.bolumBas{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.bolumBas h2{margin:0;font-size:19px}
+.bolumBas .etiket{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--blue-soft);color:var(--blue)}
+.bolumBas .etiket.jr{background:#fff1e6;color:#c2410c}
+.yanyana{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:16px;align-items:start}
+.yanyana .kart{margin:0}
+.yan{display:flex;flex-direction:column;gap:14px}
+.yan .blok{background:#fff;box-shadow:var(--golge)}
+.yan .yanBas{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:2px 2px -6px}
+@media(max-width:1100px){.yanyana{grid-template-columns:1fr}}
+#matris th,#matris td{padding:11px 14px}
+#matris tbody th{text-transform:none;letter-spacing:0;font-size:13.5px;color:var(--ink);background:#fff}
+#matris thead th{background:#f5f7fc;color:var(--navy);text-transform:none;letter-spacing:0;font-size:13px}
+.bloklar{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.blok{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.blok h3{background:#f5f7fc;padding:10px 14px;margin:0;font-size:13.5px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.blok h3 small{font-weight:500;color:var(--muted)}
+.blok table td{padding:8px 14px}
+.blok table tr:hover td{background:#fafbff}
 .hesap{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:14px}
 .hesap input{font-size:20px;font-weight:600;max-width:220px}
 .logo{display:flex;align-items:center;justify-content:center;height:38px;min-width:96px;border-radius:7px;padding:4px 10px;font-weight:600;font-size:14px;color:#fff;white-space:nowrap}
@@ -56,7 +76,11 @@ tr.en td.hucre{background:#f0f7f2}
 
   <div id="gorunum">
     <div class="vurgu" id="vurgu"></div>
-    <div class="kart"><h2>Yetişkin grup eğitimi</h2><div class="tablo"><table id="matris"></table></div></div>
+    <section class="bolum"><div class="bolumBas"><h2>Yetişkin</h2><span class="etiket">Grup eğitimi · kur uzatma · özel ders</span></div>
+      <div class="yanyana"><div class="kart"><h3>Yetişkin grup eğitimi</h3><p class="alt" style="margin:0 0 12px;font-size:13px">Paket ve taksit seçeneklerine göre toplam tutar. Bir fiyata tıklayınca kredi kartı hesaplamasına aktarılır.</p><div class="tablo"><table id="matris"></table></div></div>
+        <div class="yan" id="yanYetiskin"></div></div></section>
+    <section class="bolum" id="bolumJunior"><div class="bolumBas"><h2>Junior – Teenage</h2><span class="etiket jr">Dönem paketleri · kur uzatma</span></div>
+      <div class="yanyana"><div class="kart"><div class="bloklar" id="juniorAna"></div></div><div class="yan" id="yanJunior"></div></div></section>
     <div id="kartlar"></div>
     <div class="kart" id="hesapKart">
       <h2>Kredi kartı ve senet hesaplama</h2>
@@ -106,10 +130,23 @@ const ondalik=v=>{v=String(v).trim();const n=parseFloat(v.includes(',')?v.replac
 /* ---------- görünüm ---------- */
 function ciz(){
   $('#baslikAlt').textContent=F.baslik+(kayitli?'':' · ilk kurulum değerleri');
-  $('#vurgu').innerHTML=`<div><b>1 Kur (nakit)</b><strong>${TL(yuv(F.kur1))}</strong></div>`;
+  $('#vurgu').innerHTML=`<div><b>1 Kur · nakit</b><strong>${TL(yuv(F.kur1))}</strong><span>Yetişkin grup eğitimi</span></div>`+
+    (F.paketler.length?`<div><b>En büyük paket · tek çekim</b><strong>${TL(yuv(F.kur1*F.paketler[F.paketler.length-1].kat))}</strong><span>${esc(F.paketler[F.paketler.length-1].ad)}</span></div>`:'')+
+    `<div class="kirmizi"><b>Geçerlilik</b><strong style="font-size:18px;line-height:1.5">${esc(F.baslik)}</strong><span>${kayitli?'Güncel fiyat çizelgesi':'İlk kurulum değerleri'}</span></div>`;
   $('#matris').innerHTML=`<thead><tr><th></th>${F.paketler.map(p=>`<th class="say">${esc(p.ad)}</th>`).join('')}</tr></thead><tbody>`+
     F.taksitler.map(t=>`<tr><th>${esc(t.ad)}</th>${F.paketler.map(p=>`<td class="say">${fBtn(F.kur1*p.kat*t.kat,t.n)}</td>`).join('')}</tr>`).join('')+'</tbody>';
-  $('#kartlar').innerHTML=F.tablolar.map(tb=>`<div class="kart"><h2>${esc(tb.ad)}</h2><div class="bloklar">${tb.bloklar.map(bl=>`<div class="blok"><h3>${esc(bl.ad)}</h3><table>${bl.satirlar.map(s=>`<tr><td>${esc(s.ad)}</td><td class="say">${fBtn(deger(s),s.n)}</td></tr>`).join('')}</table></div>`).join('')}</div></div>`).join('');
+  /* blokları yerleştir: junior/teen ana blokları, kur uzatmalar ilgili bölümün yanına, özel ders yetişkinin yanına */
+  const blokHtml=(bl,ust)=>`<div class="blok"><h3>${esc(bl.ad)}${ust?`<small>${esc(ust)}</small>`:''}</h3><table>${bl.satirlar.map(s=>`<tr><td>${esc(s.ad)}</td><td class="say">${fBtn(deger(s),s.n)}</td></tr>`).join('')}</table></div>`;
+  const jr=x=>/junior|teen/.test(sade(x)),Y=[],JA=[],JY=[],D=[];
+  F.tablolar.forEach(tb=>{const t=sade(tb.ad);
+    if(/uzatma/.test(t))tb.bloklar.forEach(bl=>(jr(bl.ad)?JY:Y).push({bl:{...bl,ad:tb.ad},ust:bl.ad}));
+    else if(/ozel/.test(t))tb.bloklar.forEach(bl=>Y.push({bl,ust:tb.bloklar.length>1?tb.ad:(bl.ad===tb.ad?'':tb.ad.replace(/^.*?\(/,'(').replace(/[()]/g,''))}));
+    else if(jr(tb.ad))tb.bloklar.forEach(bl=>JA.push(bl));
+    else D.push(tb)});
+  $('#yanYetiskin').innerHTML=Y.map(x=>blokHtml(x.bl,x.ust)).join('');
+  $('#juniorAna').innerHTML=JA.map(bl=>blokHtml(bl)).join('');$('#yanJunior').innerHTML=JY.map(x=>blokHtml(x.bl,x.ust)).join('');
+  $('#bolumJunior').hidden=!JA.length&&!JY.length;$('#yanJunior').hidden=!JY.length;
+  $('#kartlar').innerHTML=D.map(tb=>`<div class="kart"><h2>${esc(tb.ad)}</h2><div class="bloklar">${tb.bloklar.map(bl=>blokHtml(bl)).join('')}</div></div>`).join('');
   bankaCiz();
 }
 function bankaCiz(){
