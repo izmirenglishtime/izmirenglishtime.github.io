@@ -139,7 +139,7 @@ dialog.genis{width:min(980px,calc(100vw - 24px))}
   <!-- SINIF AÇILIŞI -->
   <section id="s-acilis" hidden>
     <div class="arac" style="margin-bottom:14px"><button class="btn" id="yeniPlan">Yeni sınıf planı</button><span class="ikinci">Planlanan sınıflar burada toplanır. “Sınıfı aç” denince ders programına geçer.</span></div>
-    <div class="kartlar" id="planlar"></div>
+    <div class="kartlar genis" id="planlar"></div>
     <div class="kart" style="margin-top:16px"><h2>Bekleme gruplarından öneriler</h2><div class="gruplar" id="oneriler"></div></div>
   </section>
 
@@ -408,12 +408,51 @@ function ogrSec(sube,mevcut,sonra){
 }
 
 /* ===== sınıf açılışı ===== */
+const ONAY_SABLON=`Merhaba {ad},
+English Time {sube} şubesinden yazıyoruz. {program} programı için yeni bir sınıf planlıyoruz:
+
+• Seans: {seans} ({saat})
+• Günler: {gunler}
+• Başlangıç: {baslangic}
+• Derslik: {derslik}
+
+Bu sınıfa katılımınızı onaylıyor musunuz? “Evet” ya da “Hayır” yazarak yanıt vermeniz yeterli. Yer sayımız sınırlı olduğu için {sonTarih} tarihine kadar dönüş yapmanızı rica ederiz.
+
+English Time {sube}`;
+const ONAY_DURUM=['Onayladı','Katılmayacak','Dönüş yok'];
+const SEANS_ACIK={'H.İ.S':'Hafta içi sabah','H.İ.Ö':'Hafta içi öğleden sonra','H.İ.A':'Hafta içi akşam','H.S.S':'Hafta sonu sabah','H.S.Ö':'Hafta sonu öğleden sonra','JUNIOR':'Junior (hafta sonu)','BOŞ ZAMAN':'Esnek saat'};
+const GUN_TR={pzt:'Pazartesi',sal:'Salı',car:'Çarşamba',per:'Perşembe',cum:'Cuma',cmt:'Cumartesi',paz:'Pazar'};
+function onayMetni(c,o,sube){
+  const g=Object.keys(GUN_TR).filter(k=>(c.gun||{})[k]).map(k=>GUN_TR[k]),son=new Date(Date.now()+3*864e5).toLocaleDateString('tr-TR');
+  const og=[...new Set(Object.values(c.gun||{}).filter(Boolean))].join(', ');
+  const v={ad:o.a.split(' ')[0],ogrenci:o.a,sube,program:String(c.program||'').replace(/>/g,' ').trim()||c.seviye||'yeni',seviye:c.seviye||seviyeKisa(c.program),seans:SEANS_ACIK[c.seans]||c.seans||'',saat:c.saat||'netleşince bildirilecek',
+    gunler:g.length?g.join(', '):(c.seans||'').startsWith('H.S')||c.seans==='JUNIOR'?'Cumartesi, Pazar':(c.seans||'').startsWith('H.İ')?'Hafta içi':'netleşince bildirilecek',
+    baslangic:c.bas?tarihYaz(c.bas):'netleşince bildirilecek',derslik:c.derslik||'netleşince bildirilecek',ogretmen:og||'netleşince bildirilecek',sonTarih:son};
+  return (c.mesaj||ONAY_SABLON).replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m);
+}
+function onayMesajDuzenle(sube,id,c){
+  const d=document.createElement('dialog'),ornek=Object.values(c.ogr||{})[0]||{a:'Ayşe Yılmaz'};
+  d.innerHTML=`<h2>Katılım onayı mesajı</h2><p class="meta">${esc(sinifAdi(c))}</p>
+    <label class="alan">Mesaj şablonu<small>Kullanılabilecek alanlar: {ad} {ogrenci} {program} {seviye} {seans} {saat} {gunler} {baslangic} {derslik} {ogretmen} {sonTarih} {sube}</small><textarea class="girdi" id="omMetin" style="min-height:240px">${esc(c.mesaj||ONAY_SABLON)}</textarea></label>
+    <h3 style="margin-top:12px">Önizleme · ${esc(ornek.a)}</h3><div class="mesaj" id="omOn"></div>
+    <div class="son"><button class="btn ikincil" value="sifirla">Varsayılana dön</button><button class="btn ikincil" value="0">Vazgeç</button><button class="btn" value="1">Kaydet</button></div>`;
+  document.body.append(d);const t=d.querySelector('#omMetin'),on=()=>d.querySelector('#omOn').textContent=onayMetni({...c,mesaj:t.value},ornek,sube);on();t.oninput=on;
+  d.onclick=async e=>{const v=e.target.value;if(e.target.tagName!=='BUTTON'||!v)return;
+    if(v==='sifirla'){t.value=ONAY_SABLON;on();return}if(v==='0'){d.close();d.remove();return}
+    try{await isYaz(sube,'siniflar.'+id,{...c,mesaj:t.value});d.close();d.remove();bildir('Mesaj şablonu kaydedildi')}catch(er){bildir(hataYaz(er))}};
+  d.oncancel=()=>d.remove();d.showModal();
+}
 function planCiz(){
   const sube=tekSube(),I=isOf(sube),P=Object.entries(I.siniflar||{}).filter(([,c])=>c.durum==='plan').sort((a,b)=>(a[1].t||0)-(b[1].t||0));
   $('#planlar').innerHTML=P.map(([id,c])=>{const O=Object.entries(c.ogr||{}).sort((a,b)=>a[1].a.localeCompare(b[1].a,'tr'));
+    const say=dm=>O.filter(([,o])=>o.d===dm).length,gon=O.filter(([,o])=>o.w).length;
     return `<div class="kart" data-id="${id}"><h3>${esc(sinifAdi(c))} <span class="rz bekliyor">${O.length} öğrenci</span></h3>
       <p class="meta">${esc(prg(c.program))}${c.saat?' · '+esc(c.saat):''}${c.not?' · '+esc(c.not):''}</p>
-      <ul class="ogrler">${O.map(([k,o])=>`<li><span>${esc(o.a)} <span class="ikinci">${esc(o.t)}</span></span><button class="x" data-cikar="${esc(k)}" aria-label="${esc(o.a)} çıkar">×</button></li>`).join('')||'<li class="ikinci">Henüz öğrenci yok</li>'}</ul>
+      <p class="meta"><span class="rz bitirdi">${say('Onayladı')} onayladı</span><span class="rz pasif">${say('Katılmayacak')} katılmayacak</span><span class="rz alacak">${gon} mesaj gönderildi</span><span class="rz bekliyor">${O.length-say('Onayladı')-say('Katılmayacak')} yanıt bekleniyor</span></p>
+      <details class="mesajK"><summary>Katılım onayı mesajı</summary><div class="mesaj">${esc(c.mesaj||ONAY_SABLON)}</div><button class="btn ikincil kucuk" data-a="mesaj">Mesajı düzenle</button></details>
+      <ul class="ogrler">${O.map(([k,o])=>`<li><span>${esc(o.a)}<br><span class="ikinci">${esc(o.t)}${o.w?' · mesaj '+esc(zYaz(o.w))+(o.wk?' · '+esc(o.wk):''):''}</span></span><span class="sag">
+        ${ONAY_DURUM.map(dm=>`<button class="durumBtn${o.d===dm?' on':''}" data-durum="${esc(dm)}" data-k="${esc(k)}">${dm}</button>`).join('')}
+        ${mesajAtabilir?`<button class="btn wa kucuk" data-wa="${esc(k)}" ${waTel(o.t)?'':'disabled title="Telefon yok"'}>WhatsApp</button>`:''}<button class="x" data-cikar="${esc(k)}" aria-label="${esc(o.a)} çıkar">×</button></span></li>`).join('')||'<li class="ikinci">Henüz öğrenci yok</li>'}</ul>
       <div class="arac"><button class="btn kucuk" data-a="ac">Sınıfı aç</button><button class="btn ikincil kucuk" data-a="duzenle">Düzenle</button><button class="btn ikincil kucuk" data-a="ekle">Öğrenci ekle</button>
         <button class="btn ikincil kucuk" data-a="liste">Sınıf listesi</button><button class="btn sil kucuk" data-a="sil">Sil</button></div></div>`}).join('')
     ||'<p class="bos" style="grid-column:1/-1">Planlanan sınıf yok. Öğrenciler listesinden öğrenci seçip “Sınıf açılışına ekle” diyebilir ya da yeni plan oluşturabilirsin.</p>';
@@ -424,12 +463,21 @@ function planCiz(){
 }
 $('#planlar').onclick=e=>{
   const kart=e.target.closest('[data-id]');if(!kart)return;const sube=tekSube(),id=kart.dataset.id,c=isOf(sube).siniflar[id];if(!c)return;
-  if(e.target.dataset.cikar){const v=JSON.parse(JSON.stringify(c));delete v.ogr[e.target.dataset.cikar];isYaz(sube,'siniflar.'+id,v).catch(er=>bildir(hataYaz(er)));return}
+  const v=JSON.parse(JSON.stringify(c)),kaydet=()=>isYaz(sube,'siniflar.'+id,v).catch(er=>bildir(hataYaz(er)));
+  if(e.target.dataset.cikar){delete v.ogr[e.target.dataset.cikar];return kaydet()}
+  if(e.target.dataset.durum){const o=v.ogr[e.target.dataset.k];o.d=o.d===e.target.dataset.durum?'':e.target.dataset.durum;return kaydet()}
+  if(e.target.dataset.wa&&mesajAtabilir){const k=e.target.dataset.wa,o=c.ogr[k];
+    window.open(`https://wa.me/${waTel(o.t)}?text=${encodeURIComponent(onayMetni(c,o,sube))}`,'_blank','noopener');
+    v.ogr[k].w=Date.now();v.ogr[k].wk=ben.ad;if(!v.ogr[k].d)v.ogr[k].d='Dönüş yok';return kaydet()}
+  if(e.target.dataset.a==='mesaj')return onayMesajDuzenle(sube,id,c);
   sinifIslem(e.target.dataset.a,sube,id,c);
 };
 async function sinifIslem(a,sube,id,c){
   if(!a)return;
-  if(a==='ac'){if(!c.derslik||!c.bas){sinifDuzenle(sube,id,{...c,durum:'aktif'},'Sınıfı açmadan önce derslik ve başlangıç tarihini gir.');return}
+  if(a==='ac'){const ret=Object.entries(c.ogr||{}).filter(([,o])=>o.d==='Katılmayacak'),bek=Object.values(c.ogr||{}).filter(o=>o.d!=='Onayladı'&&o.d!=='Katılmayacak').length;
+    if(ret.length||bek){const sor=`${ret.length?`${ret.length} öğrenci “Katılmayacak” işaretli; sınıf açılırken listeden çıkarılacak.<br>`:''}${bek?`${bek} öğrenciden henüz onay alınmadı.<br>`:''}<br>Sınıf açılışına devam edilsin mi?`;
+      if(!await onayla(sor,'Devam et'))return;if(ret.length){c=JSON.parse(JSON.stringify(c));ret.forEach(([k])=>delete c.ogr[k])}}
+    if(!c.derslik||!c.bas){sinifDuzenle(sube,id,{...c,durum:'aktif'},'Sınıfı açmadan önce derslik ve başlangıç tarihini gir.');return}
     await isYaz(sube,'siniflar.'+id,{...c,durum:'aktif'}).catch(er=>bildir(hataYaz(er)));bildir('Sınıf ders programına eklendi')}
   if(a==='duzenle')sinifDuzenle(sube,id,c);
   if(a==='ekle')ogrSec(sube,c.ogr||{},O=>isYaz(sube,'siniflar.'+id,{...c,ogr:Object.assign({},c.ogr,O)}).catch(er=>bildir(hataYaz(er))));
