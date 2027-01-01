@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Vadesi Geçenler</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="ortak.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="ayar.js"></script>
+<script src="ortak.js"></script>
+<style>
+.ozetler{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.ozetler div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:150px}
+.ozetler b{display:block;font-size:20px;color:var(--navy)}
+.ozetler span{font-size:13px;color:var(--muted)}
+.filtre{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.filtre .girdi{width:auto;margin:0}
+td .kisi{font-weight:600}
+td .ikinci{font-size:12px;color:var(--muted)}
+td.tel{white-space:nowrap}
+.gun{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:600;font-size:13px}
+.gun.g1{background:#eaf6ee;color:#1f7a45}.gun.g2{background:#fff4e5;color:#9a5b00}.gun.g3{background:#fde8e8;color:#b3161d}
+.islem{font-size:12px;line-height:1.4}
+.islem .m{color:#1f7a45}
+.islem .n{color:var(--ink)}
+.wa{background:#1f9d55;border-color:#1f9d55}.wa:hover{background:#17804a}
+.sablonlar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.sablonlar button{border:1px solid #c3c9d5;background:#fff;border-radius:16px;padding:5px 12px;font-size:13px}
+.sablonlar button[aria-pressed=true]{background:#e3ecfa;border-color:var(--blue);color:#1f4f9f;font-weight:600}
+textarea.girdi{min-height:220px;font-size:14px;line-height:1.5}
+.degisken{font-size:12px;color:var(--muted);margin-top:6px}
+.degisken code{background:#eef2f8;border-radius:4px;padding:0 4px;margin-right:4px}
+.sablon-kart{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+dialog{width:min(640px,calc(100vw - 24px))}
+</style>
+</head>
+<body>
+<main>
+  <div class="ust"><div><h1>Vadesi Geçenler</h1><p class="alt" id="altBilgi">Yükleniyor…</p></div>
+    <div class="arac"><button class="btn ikincil" id="yukleBtn" hidden>Excel yükle</button><input type="file" id="dosya" accept=".xlsx,.xls" hidden></div></div>
+  <div class="sekmeler" role="tablist">
+    <button role="tab" data-s="liste" aria-selected="true">Liste</button>
+    <button role="tab" data-s="ayar" aria-selected="false" hidden>Şablonlar ve IBAN</button>
+  </div>
+
+  <section id="s-liste">
+    <div class="ozetler" id="ozetler"></div>
+    <div class="filtre">
+      <select class="girdi" id="fSube" aria-label="Şube"></select>
+      <input class="girdi" id="fAra" type="search" placeholder="Öğrenci, numara veya telefon" aria-label="Ara" style="min-width:230px">
+      <select class="girdi" id="fGorusen" aria-label="Görüşen"></select>
+      <select class="girdi" id="fGun" aria-label="Gecikme"><option value="">Tüm gecikmeler</option><option value="0-30">0–30 gün</option><option value="31-90">31–90 gün</option><option value="91-99999">90 günden fazla</option></select>
+      <select class="girdi" id="fDurum" aria-label="Mesaj durumu"><option value="">Mesaj: hepsi</option><option value="yok">Mesaj atılmadı</option><option value="var">Mesaj atıldı</option></select>
+      <select class="girdi" id="fSira" aria-label="Sıralama"><option value="gun">En uzun gecikme</option><option value="tutar">En yüksek tutar</option><option value="ad">Ada göre</option></select>
+    </div>
+    <div class="tablo"><table><thead><tr><th>Öğrenci</th><th>Şube</th><th>Telefon</th><th class="say">Vadesi geçen</th><th class="say">Kalan borç</th><th class="say">Gün</th><th>Görüşen</th><th>Son işlem</th><th></th></tr></thead><tbody id="liste"><tr><td colspan="9" class="bos">Yükleniyor…</td></tr></tbody></table></div>
+  </section>
+
+  <section id="s-ayar" hidden>
+    <div class="bilgi">Her şubenin IBAN’ı ve mesaj şablonları ayrıdır. Bu bölümü şube müdürü kendi şubesi için, yönetici tüm şubeler için düzenler.</div>
+    <div class="filtre"><label class="alan" style="min-width:220px">Şube<select class="girdi" id="aSube"></select></label></div>
+    <div class="kart"><h2>Ödeme bilgileri</h2><div class="izgara">
+      <label class="alan">IBAN<input id="aIban" placeholder="TR00 0000 0000 0000 0000 0000 00" autocomplete="off"></label>
+      <label class="alan">Hesap sahibi<input id="aAlici" placeholder="Ör. English Time İzmir Eğitim Ltd."></label>
+      <label class="alan">Mesaj imzası<input id="aImza" placeholder="Ör. English Time Buca"></label></div></div>
+    <div class="kart"><h2>Mesaj şablonları</h2>
+      <div id="aSablonlar"></div>
+      <button class="btn ikincil kucuk" id="aEkle">Şablon ekle</button>
+      <p class="degisken">Kullanılabilecek alanlar: <code>{ad}</code><code>{soyad}</code><code>{ogrenci}</code><code>{tutar}</code><code>{kalan}</code><code>{gun}</code><code>{sube}</code><code>{iban}</code><code>{alici}</code><code>{imza}</code></p>
+    </div>
+    <div class="arac"><button class="btn" id="aKaydet">Kaydet</button><span id="aDurum" style="color:var(--muted);font-size:14px"></span></div>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script>
+const VARSAYILAN_SABLONLAR=[
+  {ad:'Nazik hatırlatma',metin:`Merhaba,
+English Time {sube} şubesinden yazıyoruz. {ogrenci} adına kayıtlı eğitim programında *{tutar}* tutarında vadesi geçmiş bir ödeme görünüyor. Yoğunluk arasında gözden kaçmış olabileceğini düşünerek nazikçe hatırlatmak istedik.
+
+Ödemeyi şubemizden ya da havale/EFT ile yapabilirsiniz:
+IBAN: {iban}
+Alıcı: {alici}
+
+Ödemeyi yaptıysanız bu mesajı dikkate almayabilirsiniz. Sorularınız için bu numaradan bize yazabilirsiniz.
+{imza}`},
+  {ad:'İkinci hatırlatma',metin:`Merhaba,
+{ogrenci} adına kayıtlı eğitim programındaki *{tutar}* tutarındaki ödeme hâlâ vadesi geçmiş görünüyor. Ödemenin en kısa sürede tamamlanmasını rica ederiz.
+
+IBAN: {iban}
+Alıcı: {alici}
+
+Ödeme planında bir düzenlemeye ihtiyacınız varsa bize yazmanız yeterli, birlikte uygun bir çözüm bulalım.
+{imza}`}
+];
+let ben=null,yukleyebilir=false,mesajAtabilir=false,liste={},ayar={},islem={},abone=[];
+const TLs=n=>new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2}).format(+n||0)+' TL';
+const anahtar=r=>String(r.no||(r.ad+' '+r.soyad));
+/* Excel’deki şube adını panel şubesine eşler: "İZMİR-BUCA" → "Buca" */
+const subeBul=v=>{const x=sade(v);return SUBELER.find(s=>x.includes(sade(s)))||null};
+const telNorm=t=>{let d=String(t||'').replace(/\D/g,'');if(d.startsWith('90')&&d.length===12)return d;if(d.startsWith('0'))d=d.slice(1);return d.length===10?'90'+d:''};
+const tarihTR=v=>{if(v instanceof Date&&!isNaN(v))return String(v.getDate()).padStart(2,'0')+'.'+String(v.getMonth()+1).padStart(2,'0')+'.'+v.getFullYear();return String(v||'')};
+const zamanYaz=t=>{const d=t&&t.toDate?t.toDate():(t?new Date(t):null);return d?d.toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''};
+const izinliSubeler=()=>ben.subeler.filter(s=>SUBELER.includes(s));
+const ayarOf=s=>Object.assign({iban:'',alici:'',imza:'English Time '+s,sablonlar:VARSAYILAN_SABLONLAR},ayar[s]||{});
+
+function sekme(ad){$$('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.s===ad));['liste','ayar'].forEach(s=>$('#s-'+s).hidden=s!==ad);if(ad==='ayar')ayarCiz()}
+$$('[role=tab]').forEach(b=>b.onclick=()=>sekme(b.dataset.s));
+
+/* ---------- liste ---------- */
+function satirlar(){
+  const s=$('#fSube').value;
+  return (s?[s]:izinliSubeler()).flatMap(sb=>((liste[sb]&&liste[sb].satirlar)||[]).map(r=>({...r,sube:sb,is:((islem[sb]||{}).kayitlar||{})[anahtar(r)]||{}})));
+}
+function ciz(){
+  const q=sade($('#fAra').value),g=$('#fGorusen').value,gun=$('#fGun').value,du=$('#fDurum').value,sira=$('#fSira').value;
+  const T=satirlar();
+  const gorusenler=[...new Set(T.map(r=>r.gorusen).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));
+  const gs=$('#fGorusen'),eski=gs.value;gs.innerHTML='<option value="">Tüm görüşenler</option>'+gorusenler.map(x=>`<option>${esc(x)}</option>`).join('');gs.value=gorusenler.includes(eski)?eski:'';
+  let L=T.filter(r=>(!q||sade([r.ad,r.soyad,r.no,r.tel,r.tel2].join(' ')).includes(q))&&(!g||r.gorusen===g)&&(!du||(du==='var')===!!(r.is.mesajlar&&r.is.mesajlar.length)));
+  if(gun){const [a,b]=gun.split('-').map(Number);L=L.filter(r=>r.gun>=a&&r.gun<=b)}
+  L.sort(sira==='tutar'?(a,b)=>b.vgecen-a.vgecen:sira==='ad'?(a,b)=>(a.ad+a.soyad).localeCompare(b.ad+b.soyad,'tr'):(a,b)=>b.gun-a.gun);
+  const top=L.reduce((t,r)=>t+(+r.vgecen||0),0),mes=L.filter(r=>r.is.mesajlar&&r.is.mesajlar.length).length;
+  $('#ozetler').innerHTML=`<div><b>${L.length}</b><span>Öğrenci</span></div><div><b>${esc(TLs(top))}</b><span>Vadesi geçen toplam</span></div><div><b>${mes}</b><span>Mesaj atılan</span></div><div><b>${L.length-mes}</b><span>Mesaj atılmayan</span></div>`;
+  $('#liste').innerHTML=L.map(r=>{
+    const m=(r.is.mesajlar||[]).slice(-1)[0],tels=[r.tel,r.tel2].filter(Boolean);
+    return `<tr data-s="${esc(r.sube)}" data-k="${esc(anahtar(r))}"><td><span class="kisi">${esc(r.ad)} ${esc(r.soyad)}</span><br><span class="ikinci">No ${esc(r.no)} · Kayıt ${esc(r.kayit)}</span></td><td>${esc(r.sube)}</td>
+      <td class="tel">${tels.map(t=>esc(t)).join('<br>')||'—'}</td><td class="say"><b>${esc(TLs(r.vgecen))}</b></td><td class="say">${esc(TLs(r.kalan))}</td>
+      <td class="say"><span class="gun ${r.gun>90?'g3':r.gun>30?'g2':'g1'}">${r.gun}</span></td><td>${esc(r.gorusen)}</td>
+      <td class="islem">${m?`<div class="m">Mesaj: ${esc(zamanYaz(m.t))} · ${esc(m.kim)}</div>`:''}${r.is.not?`<div class="n">Not: ${esc(r.is.not)}<br><span class="ikinci">${esc(r.is.notKim||'')} ${esc(zamanYaz(r.is.notT))}</span></div>`:''}${!m&&!r.is.not?'—':''}</td>
+      <td><div class="arac">${mesajAtabilir?`<button class="btn wa kucuk" data-i="wa" ${tels.length?'':'disabled title="Telefon yok"'}>WhatsApp</button>`:''}<button class="btn ikincil kucuk" data-i="not">Not</button></div></td></tr>`}).join('')
+    ||`<tr><td colspan="9" class="bos">${T.length?'Filtreye uyan kayıt yok.':'Bu şube için henüz liste yüklenmedi.'}</td></tr>`;
+  const bilgi=(($('#fSube').value?[$('#fSube').value]:izinliSubeler()).map(s=>liste[s]?`${s}: ${zamanYaz(liste[s].zaman)}`:`${s}: yüklenmedi`)).join(' · ');
+  $('#altBilgi').textContent='Son yükleme: '+bilgi;
+}
+['fAra','fGorusen','fGun','fDurum','fSira','fSube'].forEach(id=>$('#'+id).addEventListener(id==='fAra'?'input':'change',ciz));
+
+/* ---------- WhatsApp ---------- */
+const doldur=(metin,r)=>{const a=ayarOf(r.sube),v={ad:r.ad,soyad:r.soyad,ogrenci:(r.ad+' '+r.soyad).trim(),tutar:TLs(r.vgecen),kalan:TLs(r.kalan),gun:r.gun,sube:r.sube,iban:a.iban||'-',alici:a.alici||'-',imza:a.imza||''};
+  return metin.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m)};
+function waPencere(r){
+  const a=ayarOf(r.sube),S=a.sablonlar.length?a.sablonlar:VARSAYILAN_SABLONLAR;let sec=0;
+  const d=document.createElement('dialog');
+  const tels=[r.tel,r.tel2].filter(Boolean);
+  d.innerHTML=`<h2>${esc(r.ad)} ${esc(r.soyad)} · WhatsApp</h2>${a.iban?'':'<p class="uyari">Bu şubenin IBAN’ı girilmemiş. “Şablonlar ve IBAN” bölümünden eklenebilir.</p>'}
+    <div class="sablonlar">${S.map((s,i)=>`<button type="button" data-sec="${i}" aria-pressed="${i===0}">${esc(s.ad)}</button>`).join('')}</div>
+    <label class="alan">Gönderilecek numara<select class="girdi" id="wTel">${tels.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select></label>
+    <label class="alan" style="margin-top:10px">Mesaj<small>Göndermeden önce düzenleyebilirsin.</small><textarea class="girdi" id="wMetin"></textarea></label>
+    <p class="hata" id="wHata"></p>
+    <div class="son"><button class="btn ikincil" value="iptal">Vazgeç</button><button class="btn wa" value="gonder">WhatsApp’ta aç</button></div>`;
+  document.body.append(d);
+  const yaz=()=>{d.querySelector('#wMetin').value=doldur(S[sec].metin,r)};yaz();
+  d.addEventListener('click',async e=>{
+    if(e.target.dataset.sec!=null){sec=+e.target.dataset.sec;d.querySelectorAll('[data-sec]').forEach(b=>b.setAttribute('aria-pressed',b===e.target));yaz()}
+    if(e.target.value==='iptal'){d.close();d.remove()}
+    if(e.target.value==='gonder'){
+      const tel=telNorm(d.querySelector('#wTel').value);if(!tel){d.querySelector('#wHata').textContent='Telefon numarası geçerli değil.';return}
+      window.open(`https://wa.me/${tel}?text=${encodeURIComponent(d.querySelector('#wMetin').value)}`,'_blank','noopener');
+      try{await db.doc('vade_islem/'+r.sube).set({kayitlar:{[anahtar(r)]:{mesajlar:firebase.firestore.FieldValue.arrayUnion({t:Date.now(),kim:ben.ad,sablon:S[sec].ad,tel:d.querySelector('#wTel').value})}}},{merge:true})}catch(er){bildir('Mesaj kaydı yazılamadı: '+hataYaz(er))}
+      d.close();d.remove();
+    }
+  });
+  d.oncancel=()=>d.remove();d.showModal();
+}
+function notPencere(r){
+  const d=document.createElement('dialog');
+  d.innerHTML=`<h2>${esc(r.ad)} ${esc(r.soyad)} · Not</h2><label class="alan">Not<small>Ör. “Arandı, 15 Ocak’ta ödeyecek”</small><textarea class="girdi" id="nMetin" style="min-height:110px">${esc(r.is.not||'')}</textarea></label>
+    <div class="son"><button class="btn ikincil" value="iptal">Vazgeç</button><button class="btn" value="kaydet">Kaydet</button></div>`;
+  document.body.append(d);
+  d.addEventListener('click',async e=>{
+    if(e.target.value==='iptal'){d.close();d.remove()}
+    if(e.target.value==='kaydet'){try{await db.doc('vade_islem/'+r.sube).set({kayitlar:{[anahtar(r)]:{not:d.querySelector('#nMetin').value.trim(),notKim:ben.ad,notT:Date.now()}}},{merge:true});d.close();d.remove();bildir('Not kaydedildi')}catch(er){bildir(hataYaz(er))}}
+  });
+  d.oncancel=()=>d.remove();d.showModal();
+}
+$('#liste').onclick=e=>{
+  const i=e.target.dataset.i;if(!i)return;const tr=e.target.closest('tr');
+  const r=satirlar().find(x=>x.sube===tr.dataset.s&&anahtar(x)===tr.dataset.k);if(!r)return;
+  if(i==='wa'&&mesajAtabilir)waPencere(r);if(i==='not')notPencere(r);
+};
+
+/* ---------- Excel yükleme (yönetici ve şube müdürü) ---------- */
+$('#yukleBtn').onclick=()=>$('#dosya').click();
+$('#dosya').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    if(!window.XLSX)throw new Error('Excel okuyucu yüklenemedi. Sayfayı yenileyip tekrar dene.');
+    const wb=XLSX.read(await f.arrayBuffer(),{cellDates:true});
+    const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:'',raw:true});
+    const col=(r,...ad)=>{const k=Object.keys(r).find(x=>ad.some(a=>sade(x).replace(/[^a-z0-9]/g,'')===a));return k?r[k]:''};
+    const gruplar={},atlanan={};
+    rows.forEach(r=>{
+      const ham=col(r,'sube');if(!ham)return;const sb=subeBul(ham);
+      if(!sb||!izinliSubeler().includes(sb)){atlanan[ham]=(atlanan[ham]||0)+1;return}
+      (gruplar[sb]=gruplar[sb]||[]).push({no:String(col(r,'ono','ogrencino','no')||''),kayit:tarihTR(col(r,'kayittarihi')),ad:String(col(r,'adi','ad')).trim(),soyad:String(col(r,'soyadi','soyad')).trim(),
+        toplam:+col(r,'toplam')||0,odenen:+col(r,'odenen')||0,vgecen:+col(r,'vgecen','vadesigecen')||0,kalan:+col(r,'kalan','kalanborc')||0,gun:+col(r,'gun')||0,
+        gorusen:String(col(r,'gorusen')).replace(/\s+/g,' ').trim(),tel:String(col(r,'telefon')).trim(),tel2:String(col(r,'telefon2')).trim()});
+    });
+    const sb=Object.keys(gruplar);if(!sb.length)throw new Error('Dosyada yetkili olduğun şubelere ait kayıt bulunamadı.');
+    const at=Object.entries(atlanan).map(([k,v])=>`${k} (${v})`).join(', ');
+    if(!await onayla(`${sb.map(s=>`${esc(s)}: ${gruplar[s].length} kayıt`).join('<br>')}${at?`<br><br>Yetkin olmadığı için atlanan: ${esc(at)}`:''}<br><br>Bu şubelerin listesi yenisiyle değiştirilsin mi? Notlar ve mesaj kayıtları korunur.`,'Yükle'))return;
+    const b=db.batch();sb.forEach(s=>b.set(db.doc('vade_liste/'+s),{satirlar:gruplar[s],zaman:ZAMAN(),yukleyen:ben.ad,dosya:f.name}));await b.commit();
+    bildir('Liste yüklendi');
+  }catch(er){bildir(er.message||hataYaz(er))}
+};
+
+/* ---------- şablonlar ve IBAN ---------- */
+let taslak=null;
+function ayarCiz(){
+  const s=$('#aSube').value;if(!s)return;const a=ayarOf(s);taslak=JSON.parse(JSON.stringify(a.sablonlar));
+  $('#aIban').value=a.iban;$('#aAlici').value=a.alici;$('#aImza').value=a.imza;$('#aDurum').textContent='';sablonCiz();
+}
+function taslakOku(){$$('#aSablonlar .sablon-kart').forEach((k,i)=>{taslak[i].ad=k.querySelector('input').value;taslak[i].metin=k.querySelector('textarea').value})}
+function sablonCiz(){
+  $('#aSablonlar').innerHTML=taslak.map((t,i)=>`<div class="sablon-kart"><div class="arac" style="margin-bottom:8px"><input class="girdi" value="${esc(t.ad)}" aria-label="Şablon adı" style="max-width:280px"><button class="btn sil kucuk" data-sil="${i}">Sil</button></div><textarea class="girdi" aria-label="Şablon metni" style="min-height:160px">${esc(t.metin)}</textarea></div>`).join('')||'<p class="bos">Şablon yok.</p>';
+}
+$('#aSablonlar').onclick=e=>{if(e.target.dataset.sil==null)return;taslakOku();taslak.splice(+e.target.dataset.sil,1);sablonCiz()};
+$('#aEkle').onclick=()=>{taslakOku();taslak.push({ad:'Yeni şablon',metin:'Merhaba,\n{ogrenci} adına *{tutar}* vadesi geçmiş ödeme bulunuyor.\nIBAN: {iban}\n{imza}'});sablonCiz()};
+$('#aSube').onchange=ayarCiz;
+$('#aKaydet').onclick=async()=>{
+  taslakOku();const s=$('#aSube').value,b=$('#aKaydet');b.disabled=true;
+  try{await db.doc('vade_ayar/'+s).set({iban:$('#aIban').value.trim(),alici:$('#aAlici').value.trim(),imza:$('#aImza').value.trim(),sablonlar:taslak.filter(t=>t.metin.trim()).map(t=>({ad:t.ad.trim()||'Şablon',metin:t.metin})),guncelleme:ZAMAN(),guncelleyen:ben.ad});$('#aDurum').textContent='Kaydedildi';bildir('Kaydedildi')}
+  catch(er){bildir(hataYaz(er))}
+  b.disabled=false;
+};
+
+/* ---------- başlat ---------- */
+Panel.hazir.then(b=>{
+  ben=b;
+  yukleyebilir=ben.admin||ben.rol==='mudur';
+  mesajAtabilir=ben.admin||(ben.izinler||[]).includes('mesaj');
+  $('#yukleBtn').hidden=!yukleyebilir;$('[data-s=ayar]').hidden=!yukleyebilir;
+  const S=izinliSubeler();
+  if(!S.length){$('#liste').innerHTML='<tr><td colspan="9" class="bos">Hesabına bir şube tanımlanmamış. Yöneticine başvur.</td></tr>';return}
+  $('#fSube').innerHTML=(S.length>1?'<option value="">Tüm şubelerim</option>':'')+S.map(s=>`<option>${esc(s)}</option>`).join('');
+  $('#aSube').innerHTML=S.map(s=>`<option>${esc(s)}</option>`).join('');
+  S.forEach(s=>{
+    abone.push(db.doc('vade_liste/'+s).onSnapshot(d=>{liste[s]=d.exists?d.data():null;ciz()},e=>bildir(hataYaz(e))));
+    abone.push(db.doc('vade_islem/'+s).onSnapshot(d=>{islem[s]=d.exists?d.data():{};ciz()},()=>{}));
+    abone.push(db.doc('vade_ayar/'+s).onSnapshot(d=>{ayar[s]=d.exists?d.data():null},()=>{}));
+  });
+});
+</script>
+</body>
+</html>

@@ -157,10 +157,11 @@ const MODULLER=[
     {id:'belge',ad:'Sınav Giriş Belgesi',sec:'nav button[data-t="belge"]'}]},
   {id:'ozet',   ad:'Özet Rapor',     grup:'Raporlar',dosya:'ozet.html', acik:'Randevu, teklif, kayıt ve ciro'},
   {id:'gunluk', ad:'Günlük Rapor',   grup:'Raporlar',acik:'SmartWork öğrenci ve CRM özeti'},
-  {id:'reklam', ad:'Reklam Asistanı',grup:'Raporlar',acik:'Kampanya sonuçları ve öneriler'}
+  {id:'reklam', ad:'Reklam Asistanı',grup:'Raporlar',acik:'Kampanya sonuçları ve öneriler'},
+  {id:'vade',   ad:'Vadesi Geçenler',grup:'Tahsilat',dosya:'vade.html', acik:'Vadesi geçen ödemeler ve WhatsApp hatırlatma'}
 ];
 /* Yeni dosya yükleyince bu değeri değiştir: tarayıcılar modüllerin eski kopyasını göstermez. */
-const SURUM='2027-01-01';
+const SURUM='2027-01-01b';
 const SUBELER=['Alsancak','Karşıyaka','Buca','Gaziemir'];
 const ROLLER={danisman:'Danışman',mudur:'Şube müdürü',egitmen:'Eğitmen',idari:'İdari personel'};
 const ALAN='@izmirenglishtime.github.io', ADMIN='admin'+ALAN;
@@ -353,11 +354,14 @@ const tarih=t=>t&&t.toDate?t.toDate().toLocaleString('tr-TR',{day:'2-digit',mont
 function kullaniciCiz(){
   const q=sade($('kAra').value);
   const L=kullanicilar.filter(k=>sade(k.ad+' '+k.kullaniciAdi+' '+k.subeler.join(' ')).includes(q));
-  $('kListe').innerHTML=L.map(k=>`<tr class="${k.aktif?'':'pasif'}" data-e="${esc(k.eposta)}"><td><b>${esc(k.ad)}</b><br>${esc(ROLLER[k.rol]||'')}${k.aktif?'':'<br>Kapalı'}</td><td><code>${esc(k.kullaniciAdi)}</code></td><td>${esc(k.subeler.join(', ')||'—')}</td><td>${MODULLER.filter(m=>k.moduller.includes(m.id)).map(m=>`<span class="rozet">${esc(m.ad)}</span>`).join('')||'Yok'}</td><td>${esc(tarih(k.sonGiris))}</td>
+  $('kListe').innerHTML=L.map(k=>`<tr class="${k.aktif?'':'pasif'}" data-e="${esc(k.eposta)}"><td><b>${esc(k.ad)}</b><br>${esc(ROLLER[k.rol]||'')}${(k.izinler||[]).includes('mesaj')?'<br><span class="rozet">WhatsApp mesajı</span>':''}${k.aktif?'':'<br>Kapalı'}</td><td><code>${esc(k.kullaniciAdi)}</code></td><td>${esc(k.subeler.join(', ')||'—')}</td><td>${MODULLER.filter(m=>k.moduller.includes(m.id)).map(m=>`<span class="rozet">${esc(m.ad)}</span>`).join('')||'Yok'}</td><td>${esc(tarih(k.sonGiris))}</td>
     <td><div class="islem"><button class="btn ikincil kucuk" data-i="duzenle">Düzenle</button><button class="btn ikincil kucuk" data-i="sifre">Şifre sıfırla</button><button class="btn sil kucuk" data-i="durum">${k.aktif?'Erişimi kapat':'Erişimi aç'}</button></div></td></tr>`).join('')
     ||`<tr><td colspan="6">${kullanicilar.length?'Aramaya uyan kullanıcı yok.':'Henüz kullanıcı yok. İlk hesabı “Kullanıcı ekle” ile aç.'}</td></tr>`;
 }
 $('kAra').oninput=kullaniciCiz;
+/* Sekmeden bağımsız ek yetkiler. Excel yükleme ve şablon/IBAN düzenleme “Şube müdürü” görevine bağlıdır. */
+const IZINLER={mesaj:'Vadesi geçenlere WhatsApp mesajı gönderebilir'};
+const izinSecimi=s=>`<fieldset><legend>Ek yetkiler</legend><div class="secim">${Object.entries(IZINLER).map(([k,v])=>`<label><input type="checkbox" name="izin" value="${k}" ${(s||[]).includes(k)?'checked':''}>${esc(v)}</label>`).join('')}</div><small style="color:var(--muted)">Şube müdürü, kendi şubesinde Excel yükleyebilir ve şablon/IBAN düzenleyebilir.</small></fieldset>`;
 const modulSecimi=s=>`<fieldset><legend>Göreceği sekmeler</legend><div class="secim">${MODULLER.map(m=>`<label><input type="checkbox" name="mod" value="${m.id}" ${s.includes(m.id)?'checked':''}>${esc(m.ad)}</label>`).join('')}</div></fieldset>`;
 const rolSecimi=r=>`<label class="alan">Görevi<select name="rol">${Object.entries(ROLLER).map(([k,v])=>`<option value="${k}" ${k===r?'selected':''}>${v}</option>`).join('')}</select></label>`;
 const subeSecimi=s=>`<fieldset><legend>Şubesi</legend><div class="secim">${SUBELER.map(x=>`<label><input type="checkbox" name="sube" value="${x}" ${s.includes(x)?'checked':''}>${x}</label>`).join('')}</div></fieldset>`;
@@ -391,13 +395,13 @@ function bilgiGoster(L,hatalar=[]){
 }
 $('kYeni').onclick=()=>{
   const f=pencere(`<h2>Kullanıcı ekle</h2><label class="alan">Ad Soyad<input name="ad" required></label><label class="alan">Kullanıcı adı<input name="ka" autocapitalize="none" spellcheck="false" required></label>
-    ${rolSecimi()}${subeSecimi([])}${modulSecimi([])}`,'Hesabı aç',async f=>{
+    ${rolSecimi()}${subeSecimi([])}${modulSecimi([])}${izinSecimi([])}`,'Hesabı aç',async f=>{
       const mod=secilen(f),sube=secilen(f,'sube');if(!sube.length)throw new Error('En az bir şube seç.');
-      return bilgiGoster([await kullaniciOlustur({ad:f.ad.value.trim(),kullaniciAdi:kAdi(f.ka.value),rol:f.rol.value,subeler:sube,moduller:mod})]);
+      return bilgiGoster([await kullaniciOlustur({ad:f.ad.value.trim(),kullaniciAdi:kAdi(f.ka.value),rol:f.rol.value,subeler:sube,moduller:mod,izinler:secilen(f,'izin')})]);
     });
   let elle=false;f.ka.oninput=()=>elle=true;f.ad.oninput=()=>{if(!elle)f.ka.value=adOner(f.ad.value)};
 };
-$('kToplu').onclick=()=>pencere(`<h2>Toplu ekle</h2><label class="alan">Personel listesi<small>Her satıra bir kişi. Excel’den Ad Soyad, Şube ve Görev sütunlarını kopyalayıp yapıştırabilirsin. Şube veya görev yazmayanlara alttaki seçimler uygulanır.</small><textarea name="liste" rows="8" required placeholder="Ad Soyad, Şube, Görev"></textarea></label>${rolSecimi()}${subeSecimi([])}${modulSecimi([])}`,'Hesapları aç',async f=>{
+$('kToplu').onclick=()=>pencere(`<h2>Toplu ekle</h2><label class="alan">Personel listesi<small>Her satıra bir kişi. Excel’den Ad Soyad, Şube ve Görev sütunlarını kopyalayıp yapıştırabilirsin. Şube veya görev yazmayanlara alttaki seçimler uygulanır.</small><textarea name="liste" rows="8" required placeholder="Ad Soyad, Şube, Görev"></textarea></label>${rolSecimi()}${subeSecimi([])}${modulSecimi([])}${izinSecimi([])}`,'Hesapları aç',async f=>{
   const mod=secilen(f),sube=secilen(f,'sube'),rol=f.rol.value,ok=[],hata=[],h=f.querySelector('.hata'),kisiler=[];
   for(const satir of f.liste.value.split('\n')){
     const p=satir.split(/[\t;,]/).map(x=>x.replace(/\s+/g,' ').trim());if(!p[0]||sade(p[0])==='ad soyad')continue;
@@ -406,7 +410,7 @@ $('kToplu').onclick=()=>pencere(`<h2>Toplu ekle</h2><label class="alan">Personel
     if(bul.includes(undefined))hata.push(`${p[0]}: “${p[1]}” şubesi tanınmadı`);
     else if(!r)hata.push(`${p[0]}: “${p[2]}” görevi tanınmadı`);
     else if(!bul.length&&!sube.length)hata.push(`${p[0]}: şube yok`);
-    else kisiler.push({ad:p[0],kullaniciAdi:adOner(p[0]),rol:r,subeler:bul.length?bul:sube,moduller:mod});
+    else kisiler.push({ad:p[0],kullaniciAdi:adOner(p[0]),rol:r,subeler:bul.length?bul:sube,moduller:mod,izinler:secilen(f,'izin')});
   }
   for(const k of kisiler){h.textContent=`${ok.length+1} / ${kisiler.length} açılıyor…`;try{ok.push(await kullaniciOlustur(k))}catch(e){hata.push(k.ad+': '+hataYaz(e))}}
   if(!ok.length)throw new Error(hata.join(' · ')||'Listede kişi yok.');
@@ -415,8 +419,8 @@ $('kToplu').onclick=()=>pencere(`<h2>Toplu ekle</h2><label class="alan">Personel
 $('kListe').onclick=e=>{
   const i=e.target.dataset.i;if(!i)return;
   const k=kullanicilar.find(x=>x.eposta===e.target.closest('tr').dataset.e);if(!k)return;
-  if(i==='duzenle')pencere(`<h2>${esc(k.ad)}</h2>${rolSecimi(k.rol)}${subeSecimi(k.subeler)}${modulSecimi(k.moduller)}`,'Kaydet',async f=>{
-    const y={rol:f.rol.value,subeler:secilen(f,'sube'),moduller:secilen(f)},b=db.batch();
+  if(i==='duzenle')pencere(`<h2>${esc(k.ad)}</h2>${rolSecimi(k.rol)}${subeSecimi(k.subeler)}${modulSecimi(k.moduller)}${izinSecimi(k.izinler)}`,'Kaydet',async f=>{
+    const y={rol:f.rol.value,subeler:secilen(f,'sube'),moduller:secilen(f),izinler:secilen(f,'izin')},b=db.batch();
     b.update(KUL.doc(k.eposta),y);await b.commit();bildir('Kaydedildi');
   });
   if(i==='durum')pencere(`<h2>${esc(k.ad)}</h2><p>${k.aktif?'Erişimi kapatılsın mı? Açık oturumu hemen kapanır, eklediği veriler silinmez.':'Erişimi yeniden açılsın mı?'}</p>`,k.aktif?'Erişimi kapat':'Erişimi aç',async()=>{
