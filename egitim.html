@@ -82,6 +82,27 @@ dialog.genis{width:min(980px,calc(100vw - 24px))}
 .dp td.derslik{font-weight:600}
 .gunler{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px 12px}
 #yazdir{display:none}
+.acilisDuzen{display:grid;grid-template-columns:290px 1fr;gap:14px;align-items:start}
+@media(max-width:1000px){.acilisDuzen{grid-template-columns:1fr}}
+.havuz{position:sticky;top:10px;margin:0;padding:14px}
+.havuz .ogrler{max-height:calc(100vh - 260px)}
+#planlar.kartlar.genis{grid-template-columns:repeat(auto-fill,minmax(540px,1fr))}
+.ogrler.kompakt li{flex-wrap:nowrap;padding:4px 0;gap:6px}
+.ogrler.kompakt li>span:first-child{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ogrler.kompakt li .sag{flex:0 0 auto;flex-wrap:nowrap;gap:4px}
+.ogrler li[draggable=true]{cursor:grab}
+.ogrler li.suruklen{opacity:.4}
+.kart.hedef,.havuz.hedef{outline:2px dashed var(--blue);outline-offset:2px;background:#f5f9ff}
+.durumBtn.ret.on{background:#fde8e8;border-color:#e3342f;color:#b3161d}
+.durumBtn.yok.on{background:#fff4e5;border-color:#e0a040;color:#9a5b00}
+.mini{padding:2px 8px!important;font-size:12px!important}
+.linkBtn{background:#fff;color:#1f7a45;border:1px solid #1f9d55;border-radius:8px;font-size:12px;padding:2px 8px}
+.linkBtn.on{background:#eaf6ee}
+.grupKutu{background:#f0faf4;border:1px solid #bfe5cc;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.dp tr.plan td{background:#fffbe6}
+.dp tr.plan td.ogt{background:#f8e6ee}
+.dp td.planEt{background:#ffe08a;font-weight:700}
+.dp tr.ekle td{color:var(--blue);cursor:pointer;text-align:left}
 @media print{
   body *{visibility:hidden}
   #yazdir,#yazdir *{visibility:visible}
@@ -138,8 +159,17 @@ dialog.genis{width:min(980px,calc(100vw - 24px))}
 
   <!-- SINIF AÇILIŞI -->
   <section id="s-acilis" hidden>
-    <div class="arac" style="margin-bottom:14px"><button class="btn" id="yeniPlan">Yeni sınıf planı</button><span class="ikinci">Planlanan sınıflar burada toplanır. “Sınıfı aç” denince ders programına geçer.</span></div>
-    <div class="kartlar genis" id="planlar"></div>
+    <div class="arac" style="margin-bottom:14px"><button class="btn" id="yeniPlan">Yeni sınıf planı</button>
+      <select class="girdi dar" id="acFiltre" aria-label="Gösterilen sınıflar"><option value="">Planlanan ve açık sınıflar</option><option value="plan">Yalnızca planlananlar</option><option value="aktif">Yalnızca açık sınıflar</option></select>
+      <span class="ikinci">Ders programındaki sınıflar da burada görünür. Öğrencileri sürükleyip sınıflar arasında taşıyabilir, havuzdan sınıfa bırakabilirsin.</span></div>
+    <div class="acilisDuzen">
+      <aside class="kart havuz" id="havuz"><h3>Öğrenci havuzu</h3>
+        <select class="girdi" id="hvGrup" aria-label="Bekleme grubu"></select>
+        <input class="girdi" id="hvAra" type="search" placeholder="Ad, numara veya telefon" aria-label="Havuzda ara" style="margin-top:6px">
+        <ul class="ogrler kompakt" id="hvListe"></ul>
+        <p class="ikinci" style="margin:6px 0 0">Öğrenciyi bir sınıf kartına sürükle. Sınıftan çıkarmak için buraya bırak.</p></aside>
+      <div class="kartlar genis" id="planlar"></div>
+    </div>
     <div class="kart" style="margin-top:16px"><h2>Bekleme gruplarından öneriler</h2><div class="gruplar" id="oneriler"></div></div>
   </section>
 
@@ -201,6 +231,7 @@ const iYaz=i=>i?String(i%100).padStart(2,'0')+'.'+String(Math.floor(i/100)%100).
 const isoInt=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?+(m[1]+m[2]+m[3]):0};
 const intIso=i=>i?Math.floor(i/1e4)+'-'+String(Math.floor(i/100)%100).padStart(2,'0')+'-'+String(i%100).padStart(2,'0'):'';
 const sureYaz=g=>g<60?g+' gün':g<730?Math.round(g/30)+' ay':Math.round(g/365)+' yıl';
+const buyuk=v=>{v=String(v||'').trim();return /[şŞğĞıİçÇöÖüÜ]/.test(v)?v.toLocaleUpperCase('tr-TR'):v.toUpperCase()};
 const prg=e=>String(e||'').replace(/>/g,' › ');
 const yeniId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function seansBul(z){const s=String(z||'').toLocaleUpperCase('tr-TR'),pasif=/PAS[İI]F/.test(s);
@@ -432,34 +463,95 @@ function onayMetni(c,o,sube){
 }
 function onayMesajDuzenle(sube,id,c){
   const d=document.createElement('dialog'),ornek=Object.values(c.ogr||{})[0]||{a:'Ayşe Yılmaz'};
-  d.innerHTML=`<h2>Katılım onayı mesajı</h2><p class="meta">${esc(sinifAdi(c))}</p>
-    <label class="alan">Mesaj şablonu<small>Kullanılabilecek alanlar: {ad} {ogrenci} {program} {seviye} {seans} {saat} {gunler} {baslangic} {derslik} {ogretmen} {sonTarih} {sube}</small><textarea class="girdi" id="omMetin" style="min-height:240px">${esc(c.mesaj||ONAY_SABLON)}</textarea></label>
+  d.innerHTML=`<h2>Mesaj şablonları</h2><p class="meta">${esc(sinifAdi(c))}</p>
+    <label class="alan">Katılım onayı mesajı<small>Kullanılabilecek alanlar: {ad} {ogrenci} {program} {seviye} {seans} {saat} {gunler} {baslangic} {derslik} {ogretmen} {sonTarih} {sube}</small><textarea class="girdi" id="omMetin" style="min-height:220px">${esc(c.mesaj||ONAY_SABLON)}</textarea></label>
     <h3 style="margin-top:12px">Önizleme · ${esc(ornek.a)}</h3><div class="mesaj" id="omOn"></div>
+    <label class="alan" style="margin-top:12px">WhatsApp grup daveti mesajı<small>Onaylayanlara gönderilir. {link} yerine grup linki gelir.</small><textarea class="girdi" id="omGrup" style="min-height:130px">${esc(c.grupMesaj||GRUP_SABLON)}</textarea></label>
     <div class="son"><button class="btn ikincil" value="sifirla">Varsayılana dön</button><button class="btn ikincil" value="0">Vazgeç</button><button class="btn" value="1">Kaydet</button></div>`;
   document.body.append(d);const t=d.querySelector('#omMetin'),on=()=>d.querySelector('#omOn').textContent=onayMetni({...c,mesaj:t.value},ornek,sube);on();t.oninput=on;
   d.onclick=async e=>{const v=e.target.value;if(e.target.tagName!=='BUTTON'||!v)return;
-    if(v==='sifirla'){t.value=ONAY_SABLON;on();return}if(v==='0'){d.close();d.remove();return}
-    try{await isYaz(sube,'siniflar.'+id,{...c,mesaj:t.value});d.close();d.remove();bildir('Mesaj şablonu kaydedildi')}catch(er){bildir(hataYaz(er))}};
+    if(v==='sifirla'){t.value=ONAY_SABLON;d.querySelector('#omGrup').value=GRUP_SABLON;on();return}if(v==='0'){d.close();d.remove();return}
+    try{await isYaz(sube,'siniflar.'+id,{...c,mesaj:t.value,grupMesaj:d.querySelector('#omGrup').value});d.close();d.remove();bildir('Mesaj şablonu kaydedildi')}catch(er){bildir(hataYaz(er))}};
   d.oncancel=()=>d.remove();d.showModal();
 }
+const GRUP_SABLON=`Merhaba {ad},
+{program} sınıfımız için WhatsApp grubumuzu oluşturduk. Ders bilgileri ve duyurular bu grupta paylaşılacak.
+
+Gruba katılmak için: {link}
+
+English Time {sube}`;
+const DURUM_KISA={'Onayladı':['Onay',''],'Katılmayacak':['Ret','ret'],'Dönüş yok':['Dönüş yok','yok']};
+const grupMetni=(c,o,sube)=>onayMetni({...c,mesaj:(c.grupMesaj||GRUP_SABLON).replace(/\{link\}/g,c.grupLink||'')},o,sube);
 function planCiz(){
-  const sube=tekSube(),I=isOf(sube),P=Object.entries(I.siniflar||{}).filter(([,c])=>c.durum==='plan').sort((a,b)=>(a[1].t||0)-(b[1].t||0));
+  const sube=tekSube(),I=isOf(sube),f=$('#acFiltre').value;
+  const P=Object.entries(I.siniflar||{}).filter(([,c])=>f?c.durum===f:(c.durum==='plan'||c.durum==='aktif'))
+    .sort((a,b)=>(a[1].durum===b[1].durum?0:a[1].durum==='plan'?-1:1)||(a[1].t||0)-(b[1].t||0));
   $('#planlar').innerHTML=P.map(([id,c])=>{const O=Object.entries(c.ogr||{}).sort((a,b)=>a[1].a.localeCompare(b[1].a,'tr'));
-    const say=dm=>O.filter(([,o])=>o.d===dm).length,gon=O.filter(([,o])=>o.w).length;
-    return `<div class="kart" data-id="${id}"><h3>${esc(sinifAdi(c))} <span class="rz bekliyor">${O.length} öğrenci</span></h3>
+    const say=dm=>O.filter(([,o])=>o.d===dm).length,gon=O.filter(([,o])=>o.w).length,on=say('Onayladı'),lg=O.filter(([,o])=>o.d==='Onayladı'&&o.g).length,aktif=c.durum==='aktif';
+    return `<div class="kart" data-id="${id}"><h3>${esc(sinifAdi(c))} <span class="rz bekliyor">${O.length} öğrenci</span>${aktif?' <span class="rz aliyor">Ders programında</span>':' <span class="rz alacak">Planlanıyor</span>'}</h3>
       <p class="meta">${esc(prg(c.program))}${c.saat?' · '+esc(c.saat):''}${c.not?' · '+esc(c.not):''}</p>
-      <p class="meta"><span class="rz bitirdi">${say('Onayladı')} onayladı</span><span class="rz pasif">${say('Katılmayacak')} katılmayacak</span><span class="rz alacak">${gon} mesaj gönderildi</span><span class="rz bekliyor">${O.length-say('Onayladı')-say('Katılmayacak')} yanıt bekleniyor</span></p>
-      <details class="mesajK"><summary>Katılım onayı mesajı</summary><div class="mesaj">${esc(c.mesaj||ONAY_SABLON)}</div><button class="btn ikincil kucuk" data-a="mesaj">Mesajı düzenle</button></details>
-      <ul class="ogrler">${O.map(([k,o])=>`<li><span>${esc(o.a)}<br><span class="ikinci">${esc(o.t)}${o.w?' · mesaj '+esc(zYaz(o.w))+(o.wk?' · '+esc(o.wk):''):''}</span></span><span class="sag">
-        ${ONAY_DURUM.map(dm=>`<button class="durumBtn${o.d===dm?' on':''}" data-durum="${esc(dm)}" data-k="${esc(k)}">${dm}</button>`).join('')}
-        ${mesajAtabilir?`<button class="btn wa kucuk" data-wa="${esc(k)}" ${waTel(o.t)?'':'disabled title="Telefon yok"'}>WhatsApp</button>`:''}<button class="x" data-cikar="${esc(k)}" aria-label="${esc(o.a)} çıkar">×</button></span></li>`).join('')||'<li class="ikinci">Henüz öğrenci yok</li>'}</ul>
-      <div class="arac"><button class="btn kucuk" data-a="ac">Sınıfı aç</button><button class="btn ikincil kucuk" data-a="duzenle">Düzenle</button><button class="btn ikincil kucuk" data-a="ekle">Öğrenci ekle</button>
+      <p class="meta"><span class="rz bitirdi">${on} onayladı</span><span class="rz pasif">${say('Katılmayacak')} katılmayacak</span><span class="rz alacak">${gon} mesaj gönderildi</span><span class="rz bekliyor">${O.length-on-say('Katılmayacak')} yanıt bekleniyor</span></p>
+      <details class="mesajK"><summary>Mesaj şablonları</summary><div class="mesaj">${esc(c.mesaj||ONAY_SABLON)}</div><button class="btn ikincil kucuk" data-a="mesaj">Mesajları düzenle</button></details>
+      ${on?`<div class="grupKutu"><b>WhatsApp grubu</b>${c.grupLink?`<a href="${esc(c.grupLink)}" target="_blank" rel="noopener">${esc(c.grupLink.replace(/^https?:\/\//,''))}</a><span class="ikinci">${lg}/${on} onaylayana link gönderildi</span>`:'<span class="ikinci">Grubu WhatsApp’ta oluşturup davet linkini ekle; onaylayanlara tek tıkla gönderilir.</span>'}<button class="btn ikincil kucuk mini" data-a="grup">${c.grupLink?'Linki değiştir':'Grup linki ekle'}</button></div>`:''}
+      <ul class="ogrler kompakt">${O.map(([k,o])=>`<li draggable="true" data-k="${esc(k)}"><span title="${esc(o.a)} · ${esc(o.t)}">${esc(o.a)} <span class="ikinci">${esc(o.t)}${o.w?' · ✉ '+esc(zYaz(o.w)):''}</span></span><span class="sag">
+        ${ONAY_DURUM.map(dm=>`<button class="durumBtn ${DURUM_KISA[dm][1]}${o.d===dm?' on':''}" data-durum="${esc(dm)}" data-k="${esc(k)}" title="${dm}">${DURUM_KISA[dm][0]}</button>`).join('')}
+        ${mesajAtabilir?`<button class="btn wa kucuk mini" data-wa="${esc(k)}" ${waTel(o.t)?'':'disabled'} title="Katılım onayı mesajı gönder">WA</button>`:''}
+        ${mesajAtabilir&&o.d==='Onayladı'&&c.grupLink?`<button class="linkBtn${o.g?' on':''}" data-glink="${esc(k)}" title="WhatsApp grup linkini gönder">${o.g?'Link ✓':'Link'}</button>`:''}
+        <button class="x" data-cikar="${esc(k)}" aria-label="${esc(o.a)} çıkar">×</button></span></li>`).join('')||'<li class="ikinci">Öğrenci yok · havuzdan sürükleyip bırak</li>'}</ul>
+      <div class="arac">${aktif?'<button class="btn ikincil kucuk" data-a="plana">Plana geri al</button>':'<button class="btn kucuk" data-a="ac">Sınıfı aç</button>'}<button class="btn ikincil kucuk" data-a="duzenle">Düzenle</button><button class="btn ikincil kucuk" data-a="ekle">Öğrenci ekle</button>
         <button class="btn ikincil kucuk" data-a="liste">Sınıf listesi</button><button class="btn sil kucuk" data-a="sil">Sil</button></div></div>`}).join('')
-    ||'<p class="bos" style="grid-column:1/-1">Planlanan sınıf yok. Öğrenciler listesinden öğrenci seçip “Sınıf açılışına ekle” diyebilir ya da yeni plan oluşturabilirsin.</p>';
+    ||'<p class="bos" style="grid-column:1/-1">Gösterilecek sınıf yok. Yeni sınıf planı oluşturabilir ya da aşağıdaki bekleme gruplarından başlayabilirsin.</p>';
+  havuzCiz();
   const G=grupListesi(new Set([sube])),esik=+$('#esik').value||6;
   $('#oneriler').innerHTML=G.slice(0,24).map((g,i)=>`<div class="grup${g.k.length>=esik?' dolu':''}"><b>${esc(prg(g.e))} · ${esc(g.seans)}</b><span class="ikinci">${g.k.length} kişi bekliyor · en uzun ${g.gun} gün</span><br><button class="btn ikincil kucuk" data-oneri="${i}" style="margin-top:6px">Bu gruptan plan oluştur</button></div>`).join('')||'<p class="ikinci">Bekleyen öğrenci yok.</p>';
   $('#oneriler').onclick=async e=>{const b=e.target.dataset.oneri;if(b==null)return;const g=G[+b],O={};g.k.forEach(k=>{const x=OGRK.get(k);O[ogrAnahtar(x)]=ogrKaydi(x)});
     try{await isYaz(sube,'siniflar.'+yeniId(),{durum:'plan',program:g.e,seans:g.seans,seviye:seviyeKisa(g.e),saat:(BLOKLAR.find(x=>x.k===g.seans)||{}).saat||'',derslik:'',bas:'',bit:'',gun:{},ogr:O,not:'',olusturan:ben.ad,t:Date.now()});bildir('Sınıf planı oluşturuldu')}catch(er){bildir(hataYaz(er))}};
+}
+$('#acFiltre').onchange=planCiz;
+/* havuz: bekleyenler ya da arama sonuçları; açık ya da planlanan bir sınıfta olanlar listelenmez */
+let hvSube=null;
+function havuzCiz(){
+  const sube=tekSube(),G=grupListesi(new Set([sube])),sel=$('#hvGrup'),eski=hvSube===sube?sel.value:'';hvSube=sube;
+  sel.innerHTML='<option value="">Tüm bekleyenler</option>'+G.map(g=>`<option value="${esc(g.e+'|'+g.seans)}">${esc(prg(g.e))} · ${esc(g.seans)} (${g.k.length})</option>`).join('');
+  if([...sel.options].some(o=>o.value===eski))sel.value=eski;
+  const sinifta=new Set();Object.values(isOf(sube).siniflar||{}).forEach(c=>{if(c.durum!=='kapali')Object.keys(c.ogr||{}).forEach(k=>sinifta.add(k))});
+  const q=sade($('#hvAra').value).trim(),qd=q.replace(/\D/g,'');let L;
+  if(q.length>=2)L=OGR.filter(x=>x.sube===sube&&(sade(x.ad).includes(q)||x.no.includes(q)||(qd.length>=4&&x.tels.some(t=>t.replace(/\D/g,'').includes(qd)))));
+  else{const [e,se]=sel.value.split('|');L=OGR.filter(x=>x.sube===sube&&x.bek.length&&(!sel.value||x.bek.some(b=>b.e===e&&b.seans===se))).sort((a,b)=>b.bekGun-a.bekGun)}
+  L=L.filter(x=>!sinifta.has(ogrAnahtar(x))).slice(0,200);
+  $('#hvListe').innerHTML=L.map(x=>`<li draggable="true" data-hk="${esc(x.k)}"><span title="${esc(x.ad)} · ${esc(x.tels[0]||'')}">${esc(x.ad)} <span class="ikinci">${esc(x.tels[0]||'')}</span></span>${x.bek.length?`<span class="gun ${x.bekGun>60?'g3':x.bekGun>21?'g2':'g1'}">${x.bekGun}g</span>`:''}</li>`).join('')||'<li class="ikinci">Öğrenci yok</li>';
+}
+$('#hvGrup').onchange=havuzCiz;$('#hvAra').oninput=havuzCiz;
+/* sürükle bırak: havuz → sınıf, sınıf → sınıf, sınıf → havuz (çıkar) */
+let surukle=null;
+$('#s-acilis').addEventListener('dragstart',e=>{const li=e.target.closest&&e.target.closest('li[draggable]');if(!li)return;
+  const kart=li.closest('.kart[data-id]');surukle=li.dataset.hk?{src:'havuz',k:li.dataset.hk}:{src:kart.dataset.id,k:li.dataset.k};
+  e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',JSON.stringify(surukle));li.classList.add('suruklen')});
+$('#s-acilis').addEventListener('dragend',()=>{$$('.suruklen,.hedef').forEach(x=>x.classList.remove('suruklen','hedef'));surukle=null});
+const birakHedef=e=>e.target.closest&&(e.target.closest('#planlar .kart[data-id]')||e.target.closest('#havuz'));
+$('#s-acilis').addEventListener('dragover',e=>{const h=surukle&&birakHedef(e);if(!h)return;e.preventDefault();$$('.hedef').forEach(x=>x!==h&&x.classList.remove('hedef'));h.classList.add('hedef')});
+$('#s-acilis').addEventListener('drop',async e=>{
+  const h=surukle&&birakHedef(e);if(!h)return;e.preventDefault();const d=surukle;surukle=null;$$('.hedef').forEach(x=>x.classList.remove('hedef'));
+  const sube=tekSube(),S=isOf(sube).siniflar||{},kopya=id=>JSON.parse(JSON.stringify(S[id]));
+  try{
+    if(h.id==='havuz'){if(d.src==='havuz')return;const v=kopya(d.src);delete v.ogr[d.k];await isYaz(sube,'siniflar.'+d.src,v);return bildir('Öğrenci sınıftan çıkarıldı')}
+    const hedef=h.dataset.id;if(d.src===hedef)return;const v=kopya(hedef);v.ogr=v.ogr||{};
+    if(d.src==='havuz'){const x=OGRK.get(d.k);if(!x)return;v.ogr[ogrAnahtar(x)]=ogrKaydi(x);await isYaz(sube,'siniflar.'+hedef,v);return bildir(x.ad+' sınıfa eklendi')}
+    const kaynak=kopya(d.src),o=kaynak.ogr[d.k];if(!o)return;delete kaynak.ogr[d.k];
+    v.ogr[d.k]={a:o.a,t:o.t,t2:o.t2||'',no:o.no||''};await isYaz(sube,'siniflar.'+hedef,v);await isYaz(sube,'siniflar.'+d.src,kaynak);bildir(o.a+' taşındı');
+  }catch(er){bildir(hataYaz(er))}
+});
+function grupLinkDialog(sube,id,c){
+  const d=document.createElement('dialog');
+  d.innerHTML=`<h2>WhatsApp grup linki</h2><p class="meta">${esc(sinifAdi(c))}</p>
+    <ol style="margin:0 0 10px;padding-left:20px;font-size:14px"><li>WhatsApp’ta sınıf için yeni bir grup oluştur.</li><li>Grup bilgisi → “Bağlantı ile davet et” → bağlantıyı kopyala.</li><li>Bağlantıyı aşağıya yapıştır. Onaylayan öğrencilerin yanında “Link” düğmesi çıkar.</li></ol>
+    <label class="alan">Davet linki<input id="glLink" value="${esc(c.grupLink||'')}" placeholder="https://chat.whatsapp.com/..."></label><p class="hata" id="glHata"></p>
+    <div class="son"><button class="btn ikincil" value="0">Vazgeç</button><button class="btn" value="1">Kaydet</button></div>`;
+  document.body.append(d);
+  d.onclick=async e=>{if(e.target.value==='0'){d.close();d.remove()}if(e.target.value!=='1')return;const l=d.querySelector('#glLink').value.trim();
+    if(l&&!/^https:\/\/(chat\.whatsapp\.com|wa\.me)\//.test(l)){d.querySelector('#glHata').textContent='Link “https://chat.whatsapp.com/” ile başlamalı.';return}
+    try{await isYaz(sube,'siniflar.'+id,{...c,grupLink:l});d.close();d.remove();bildir('Grup linki kaydedildi')}catch(er){bildir(hataYaz(er))}};
+  d.oncancel=()=>d.remove();d.showModal();
 }
 $('#planlar').onclick=e=>{
   const kart=e.target.closest('[data-id]');if(!kart)return;const sube=tekSube(),id=kart.dataset.id,c=isOf(sube).siniflar[id];if(!c)return;
@@ -469,7 +561,10 @@ $('#planlar').onclick=e=>{
   if(e.target.dataset.wa&&mesajAtabilir){const k=e.target.dataset.wa,o=c.ogr[k];
     window.open(`https://wa.me/${waTel(o.t)}?text=${encodeURIComponent(onayMetni(c,o,sube))}`,'_blank','noopener');
     v.ogr[k].w=Date.now();v.ogr[k].wk=ben.ad;if(!v.ogr[k].d)v.ogr[k].d='Dönüş yok';return kaydet()}
+  if(e.target.dataset.glink&&mesajAtabilir){const k=e.target.dataset.glink,o=c.ogr[k];
+    window.open(`https://wa.me/${waTel(o.t)}?text=${encodeURIComponent(grupMetni(c,o,sube))}`,'_blank','noopener');v.ogr[k].g=Date.now();return kaydet()}
   if(e.target.dataset.a==='mesaj')return onayMesajDuzenle(sube,id,c);
+  if(e.target.dataset.a==='grup')return grupLinkDialog(sube,id,c);
   sinifIslem(e.target.dataset.a,sube,id,c);
 };
 async function sinifIslem(a,sube,id,c){
@@ -479,16 +574,17 @@ async function sinifIslem(a,sube,id,c){
       if(!await onayla(sor,'Devam et'))return;if(ret.length){c=JSON.parse(JSON.stringify(c));ret.forEach(([k])=>delete c.ogr[k])}}
     if(!c.derslik||!c.bas){sinifDuzenle(sube,id,{...c,durum:'aktif'},'Sınıfı açmadan önce derslik ve başlangıç tarihini gir.');return}
     await isYaz(sube,'siniflar.'+id,{...c,durum:'aktif'}).catch(er=>bildir(hataYaz(er)));bildir('Sınıf ders programına eklendi')}
+  if(a==='plana'){await isYaz(sube,'siniflar.'+id,{...c,durum:'plan'}).catch(er=>bildir(hataYaz(er)));bildir('Sınıf plana alındı; ders programında “PLAN” olarak görünür')}
   if(a==='duzenle')sinifDuzenle(sube,id,c);
   if(a==='ekle')ogrSec(sube,c.ogr||{},O=>isYaz(sube,'siniflar.'+id,{...c,ogr:Object.assign({},c.ogr,O)}).catch(er=>bildir(hataYaz(er))));
   if(a==='liste')sinifListesi(sube,c);
-  if(a==='sil'&&await onayla('Bu sınıf planı silinsin mi?','Sil',true))db.doc('egitim_is/'+sube).update({['siniflar.'+id]:firebase.firestore.FieldValue.delete()}).catch(er=>bildir(hataYaz(er)));
+  if(a==='sil'&&await onayla('Bu sınıf silinsin mi? Ders programından da kalkar.','Sil',true))db.doc('egitim_is/'+sube).update({['siniflar.'+id]:firebase.firestore.FieldValue.delete()}).catch(er=>bildir(hataYaz(er)));
 }
 $('#yeniPlan').onclick=()=>sinifDuzenle(tekSube(),null,{durum:'plan',seans:'H.S.S',saat:'09.00-13.00',gun:{},ogr:{}});
 $('#yeniSinif').onclick=()=>sinifDuzenle(tekSube(),null,{durum:'aktif',seans:'H.S.S',saat:'09.00-13.00',gun:{},ogr:{}});
 
 function sinifDuzenle(sube,id,c,uyari){
-  const A=ayar[sube]||{},OG=(A.ogretmenler||[]).map(o=>o.ad).filter(Boolean),DL=A.derslikler||[];let ogr=Object.assign({},c.ogr||{});
+  const A=ayar[sube]||{},OG=(A.ogretmenler||[]).map(o=>buyuk(o.ad)).filter(Boolean),DL=A.derslikler||[];let ogr=Object.assign({},c.ogr||{});
   const d=document.createElement('dialog');d.className='genis';
   const gunAlan=()=>{const b=BLOKLAR.find(x=>x.k===d.querySelector('#cSeans').value)||BLOKLAR[0];
     d.querySelector('#cGunler').innerHTML=b.g.map(([k,ad])=>`<label class="alan">${ad}<input data-gun="${k}" list="ogtListe" value="${esc((c.gun||{})[k]||'')}" placeholder="—"></label>`).join('')};
@@ -513,7 +609,7 @@ function sinifDuzenle(sube,id,c,uyari){
   document.body.append(d);gunAlan();ogrCiz();
   d.querySelector('#cSeans').onchange=e=>{const b=BLOKLAR.find(x=>x.k===e.target.value);if(b&&b.saat)d.querySelector('#cSaat').value=b.saat;gunAlan()};
   d.querySelector('#cEkle').onclick=()=>ogrSec(sube,ogr,O=>{Object.assign(ogr,O);ogrCiz()});
-  const oku=()=>{const g={};d.querySelectorAll('[data-gun]').forEach(i=>{if(i.value.trim())g[i.dataset.gun]=i.value.trim()});
+  const oku=()=>{const g={};d.querySelectorAll('[data-gun]').forEach(i=>{if(i.value.trim())g[i.dataset.gun]=buyuk(i.value)});
     return{...c,seans:d.querySelector('#cSeans').value,saat:d.querySelector('#cSaat').value.trim(),derslik:d.querySelector('#cDerslik').value.trim(),seviye:d.querySelector('#cSeviye').value.trim(),
       program:d.querySelector('#cProgram').value.trim(),bas:d.querySelector('#cBas').value,bit:d.querySelector('#cBit').value,durum:d.querySelector('#cDurum').value,gun:g,not:d.querySelector('#cNot').value.trim(),ogr,olusturan:c.olusturan||ben.ad,t:c.t||Date.now()}};
   d.onclick=async e=>{
@@ -540,17 +636,17 @@ function programCiz(){
   const sube=tekSube(),I=isOf(sube),C=Object.entries(I.siniflar||{}),DL=(ayar[sube]||{}).derslikler||[],bg=bugunSay();
   $('#dpBaslik').textContent=`English Time ${sube} · Ders Programı`;
   $('#dp').innerHTML=BLOKLAR.map(b=>{
-    const S=C.filter(([,c])=>c.durum==='aktif'&&c.seans===b.k).sort((x,y)=>(x[1].saat||'').localeCompare(y[1].saat||'')||(x[1].derslik||'').localeCompare(y[1].derslik||'','tr'));
-    if(!S.length&&(b.k==='BOŞ ZAMAN'||(b.k==='JUNIOR'&&!DL.length)))return '';
-    const kull=new Set(S.map(([,c])=>sade(c.derslik))),bos=DL.filter(x=>!kull.has(sade(x)));
+    const S=C.filter(([,c])=>(c.durum==='aktif'||c.durum==='plan')&&c.seans===b.k).sort((x,y)=>(x[1].saat||'').localeCompare(y[1].saat||'')||(x[1].derslik||'').localeCompare(y[1].derslik||'','tr'));
+    if(!S.length&&(b.k==='BOŞ ZAMAN'||b.k==='JUNIOR'))return '';
     const satir=([id,c],i)=>{const n=Object.keys(c.ogr||{}).length,bi=isoInt(c.bit),ba=isoInt(c.bas),yeni=ba&&bg-iGun(ba)<=21,biten=bi&&iGun(bi)-bg<=7;
-      return `<tr class="satir" data-id="${id}"><td>${i+1}</td><td>${esc(c.saat||'')}</td><td class="std">${n||''}</td><td class="derslik">${esc(c.derslik||'')}</td><td>${esc(tarihYaz(c.bas))}</td><td>${esc(c.seviye||'')}</td>
+      const plan=c.durum==='plan';
+      return `<tr class="satir${plan?' plan':''}" data-id="${id}" title="${plan?'Planlanıyor · Sınıf Açılışı’nda da görünür':''}"><td>${i+1}</td><td>${esc(c.saat||'')}</td><td class="std">${n||''}</td><td class="derslik">${esc(c.derslik||'')}</td><td>${esc(tarihYaz(c.bas))}</td><td>${esc(c.seviye||'')}</td>
         ${b.g.map(([k])=>(c.gun||{})[k]?`<td class="ogt">${esc(c.gun[k])}</td>`:'<td class="bosgun">-</td>').join('')}
-        <td class="${biten?'biten':yeni?'yeni':''}">${yeni&&!biten?'NEW':esc(tarihYaz(c.bit))}</td></tr>`};
+        ${plan?'<td class="planEt">PLAN</td>':`<td class="${biten?'biten':yeni?'yeni':''}">${yeni&&!biten?'NEW':esc(tarihYaz(c.bit))}</td>`}</tr>`};
     return `<div class="dpblok"><table><thead><tr class="bas"><th colspan="${7+b.g.length}">${esc(b.ad)}</th></tr>
       <tr class="kol"><th>NO</th><th>Time</th><th>STD</th><th>Classroom</th><th>Start</th><th>Level</th>${b.g.map(([,ad])=>`<th>${ad}</th>`).join('')}<th>Finish</th></tr></thead><tbody>
-      ${S.map(satir).join('')}${bos.map((x,i)=>`<tr class="satir bos" data-yeni="${esc(b.k)}" data-derslik="${esc(x)}" title="Bu derslikte yeni sınıf aç"><td>${S.length+i+1}</td><td>${esc(b.saat)}</td><td></td><td class="derslik">${esc(x)}</td><td colspan="${3+b.g.length}"></td></tr>`).join('')}
-      ${!S.length&&!bos.length?`<tr class="satir bos" data-yeni="${esc(b.k)}"><td colspan="${7+b.g.length}">Sınıf yok · eklemek için tıkla</td></tr>`:''}</tbody></table></div>`}).join('');
+      ${S.map(satir).join('')}<tr class="satir ekle" data-yeni="${esc(b.k)}"><td colspan="${7+b.g.length}">+ ${esc(b.ad)} sınıfı ekle</td></tr></tbody></table></div>`}).join('')
+    +`<p class="ikinci" style="grid-column:1/-1;margin:0">Sarı satırlar planlama aşamasındaki sınıflardır (PLAN) ve Sınıf Açılışı’nda da görünür. JUNIOR ve BOŞ ZAMAN blokları o seansta sınıf olunca çıkar; eklemek için “Yeni sınıf” düğmesini kullan.</p>`;
   const K=C.filter(([,c])=>c.durum==='kapali');
   $('#kapalilar').innerHTML=$('#kapaliGoster').checked?`<div class="kart" style="margin-top:16px"><h2>Kapatılan sınıflar</h2><div class="tablo"><table><thead><tr><th>Sınıf</th><th>Saat</th><th>Öğrenci</th><th>Bitiş</th><th></th></tr></thead><tbody>
     ${K.map(([id,c])=>`<tr><td>${esc(sinifAdi(c))}</td><td>${esc(c.saat||'')}</td><td>${Object.keys(c.ogr||{}).length}</td><td>${esc(tarihYaz(c.bit))}</td><td><button class="btn ikincil kucuk" data-kapali="${id}">Aç / düzenle</button></td></tr>`).join('')||'<tr><td colspan="5" class="bos">Kapatılan sınıf yok</td></tr>'}</tbody></table></div></div>`:'';
@@ -603,7 +699,7 @@ function listelerCiz(tip){
     document.body.classList.remove('dpYaz');window.print()}
 });
 function listeDuzenle(tip,sube,id,l){
-  const T=TIPLER[tip],OG=((ayar[sube]||{}).ogretmenler||[]).map(o=>o.ad),DL=(ayar[sube]||{}).derslikler||[];
+  const T=TIPLER[tip],OG=((ayar[sube]||{}).ogretmenler||[]).map(o=>buyuk(o.ad)),DL=(ayar[sube]||{}).derslikler||[];
   const d=document.createElement('dialog');
   d.innerHTML=`<h2>${id?'Düzenle':'Yeni '+T.tekil}</h2><label class="alan">Başlık<input id="lAd" value="${esc(l.ad||'')}"></label>
     <div class="izgara" style="margin-top:10px">${T.alanlar.map(a=>`<label class="alan">${ALAN_AD[a]}<input data-alan="${a}" ${a==='tarih'?'type="date"':''} ${a==='ogretmen'?'list="lOgt"':a==='yer'?'list="lDl"':''} value="${esc(l[a]||'')}"></label>`).join('')}</div>
@@ -613,7 +709,7 @@ function listeDuzenle(tip,sube,id,l){
   document.body.append(d);
   d.onclick=async e=>{if(e.target.value==='0'){d.close();d.remove()}if(e.target.value!=='1')return;
     const v={...JSON.parse(JSON.stringify(l)),ad:d.querySelector('#lAd').value.trim()||T.ad,mesaj:d.querySelector('#lMesaj').value,olusturan:l.olusturan||ben.ad,t:l.t||Date.now()};
-    d.querySelectorAll('[data-alan]').forEach(i=>v[i.dataset.alan]=i.value.trim());
+    d.querySelectorAll('[data-alan]').forEach(i=>v[i.dataset.alan]=i.dataset.alan==='ogretmen'?buyuk(i.value):i.value.trim());
     try{await isYaz(sube,'listeler.'+(id||yeniId()),v);d.close();d.remove();bildir('Kaydedildi')}catch(er){bildir(hataYaz(er))}};
   d.oncancel=()=>d.remove();d.showModal();
 }
@@ -621,7 +717,7 @@ function listeDuzenle(tip,sube,id,l){
 /* ===== öğretmenler ve derslikler ===== */
 let ogtTaslak=null,ogtSube=null;
 function ogretmenCiz(){
-  const sube=tekSube();if(ogtSube!==sube||!ogtTaslak){ogtSube=sube;ogtTaslak=JSON.parse(JSON.stringify((ayar[sube]||{}).ogretmenler||[]));$('#derslikler').value=((ayar[sube]||{}).derslikler||[]).join(', ')}
+  const sube=tekSube();if(ogtSube!==sube||!ogtTaslak){ogtSube=sube;ogtTaslak=JSON.parse(JSON.stringify((ayar[sube]||{}).ogretmenler||[])).map(o=>({...o,ad:buyuk(o.ad)}));$('#derslikler').value=((ayar[sube]||{}).derslikler||[]).join(', ')}
   const ro=!yukleyebilir;
   $('#ogtListe').innerHTML=ogtTaslak.map((o,i)=>`<tr data-i="${i}">${['ad','tel','brans','not'].map(k=>`<td><input class="girdi" data-k="${k}" value="${esc(o[k]||'')}" ${ro?'readonly':''} style="margin:0;min-width:120px"></td>`).join('')}<td>${ro?'':`<button class="x" data-sil="${i}" aria-label="Sil">×</button>`}</td></tr>`).join('')||'<tr><td colspan="5" class="bos">Öğretmen eklenmedi.</td></tr>';
   $('#ogtArac').hidden=ro;$('#ayarArac').hidden=ro;$('#derslikler').readOnly=ro;
@@ -638,7 +734,7 @@ $('#ogtDosya').onchange=async e=>{
     const kAd=bul('adsoyad','adisoyadi','ogretmen','egitmen','isim','ad'),kTel=bul('telefon','tel','gsm'),kBr=bul('brans','dil','ders'),kSb=bul('sube'),kNot=bul('not','aciklama');
     if(!kAd)throw new Error('“Ad Soyad” sütunu bulunamadı.');
     const G={};R.forEach(r=>{const ad=String(r[kAd]).trim();if(!ad)return;const sb=kSb&&r[kSb]?subeBul(r[kSb]):ogtSube;if(!sb||!izinli().includes(sb))return;
-      (G[sb]=G[sb]||[]).push({ad,tel:kTel?String(r[kTel]).trim():'',brans:kBr?String(r[kBr]).trim():'',not:kNot?String(r[kNot]).trim():''})});
+      (G[sb]=G[sb]||[]).push({ad:buyuk(ad),tel:kTel?String(r[kTel]).trim():'',brans:kBr?String(r[kBr]).trim():'',not:kNot?String(r[kNot]).trim():''})});
     const S=Object.keys(G);if(!S.length)throw new Error('Yetkili olduğun şubelere ait öğretmen bulunamadı.');
     if(!await onayla(S.map(s=>`${esc(s)}: ${G[s].length} öğretmen`).join('<br>')+'<br><br>Bu şubelerin öğretmen listesi yenisiyle değiştirilsin mi?','Yükle'))return;
     const b=db.batch();S.forEach(s=>b.set(db.doc('egitim_ayar/'+s),{ogretmenler:G[s],guncelleyen:ben.ad,guncelleme:ZAMAN()},{merge:true}));await b.commit();
@@ -646,7 +742,7 @@ $('#ogtDosya').onchange=async e=>{
   }catch(er){bildir(er.message||hataYaz(er))}
 };
 $('#ayarKaydet').onclick=async()=>{ogtOku();const s=ogtSube;
-  try{await db.doc('egitim_ayar/'+s).set({ogretmenler:ogtTaslak.filter(o=>o.ad),derslikler:$('#derslikler').value.split(/[,\n]/).map(x=>x.trim().toLocaleUpperCase('tr-TR')).filter(Boolean),guncelleyen:ben.ad,guncelleme:ZAMAN()},{merge:true});
+  try{await db.doc('egitim_ayar/'+s).set({ogretmenler:ogtTaslak.filter(o=>o.ad).map(o=>({...o,ad:buyuk(o.ad)})),derslikler:$('#derslikler').value.split(/[,\n]/).map(x=>x.trim().toLocaleUpperCase('tr-TR')).filter(Boolean),guncelleyen:ben.ad,guncelleme:ZAMAN()},{merge:true});
     ogtTaslak=null;$('#ayarDurum').textContent='Kaydedildi';bildir('Kaydedildi')}catch(er){bildir(hataYaz(er))}};
 
 /* ===== liste yükleme (yönetici, şube müdürü) ===== */
